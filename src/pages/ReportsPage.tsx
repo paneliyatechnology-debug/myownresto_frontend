@@ -276,11 +276,12 @@ export function ReportsPage() {
         {/* Date Presets */}
         {activeReport.supportsDateRange && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E5E7EB] bg-white px-4 py-3">
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="report-presets flex flex-wrap items-center gap-1.5">
               {DATE_PRESETS.map((p) => (
                 <button
                   key={p.key}
                   type="button"
+                  aria-pressed={preset === p.key}
                   onClick={() => setPreset(p.key)}
                   className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                     preset === p.key
@@ -346,7 +347,7 @@ export function ReportsPage() {
                 className="w-full rounded-lg border border-[#E5E7EB] bg-[#F8F9FA] py-2 pl-9 pr-3 text-xs text-[#111827] focus:border-[#1D63ED] focus:bg-white focus:outline-none"
               />
             </div>
-            <span className="num text-xs text-[#6B7280]">{filteredRows.length} record(s)</span>
+            <span className="num text-xs text-[#6B7280]">{filteredRows.length} {filteredRows.length === 1 ? 'record' : 'records'}</span>
           </div>
 
           {loading ? (
@@ -361,7 +362,7 @@ export function ReportsPage() {
             </div>
           ) : (
             <>
-              <div className="overflow-x-auto rounded-xl border border-[#E5E7EB]">
+              <div className="report-results overflow-x-auto rounded-xl border border-[#E5E7EB]">
                 <table className="w-full text-left text-xs">
                   <thead className="border-b border-[#E5E7EB] bg-[#F8F9FA] text-[10px] font-semibold uppercase tracking-wider text-[#6B7280]">
                     <tr>
@@ -381,6 +382,7 @@ export function ReportsPage() {
                         {output.columns.map((col) => (
                           <td
                             key={col.key}
+                            data-label={col.label}
                             className={`px-3.5 py-2.5 text-[#111827] ${
                               col.align === 'right' ? 'num text-right font-medium' : ''
                             }`}

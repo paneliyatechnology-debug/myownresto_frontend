@@ -1,9 +1,10 @@
+import { downloadInvoice } from '../utils/invoicePdf';
 import { Image as ImageIcon, Trash, X } from '@phosphor-icons/react';
 import { motion } from 'motion/react';
 import { ChangeEvent, useEffect, useRef, useState } from 'react';
 import { billPrinter, printerLabel, submitBill } from '../services/directPrint';
 import type { ServerPrinter } from '../utils/printerProfiles';
-import { BillingBreakdown } from '../services/billing';
+import { BillingBreakdown, computeLineUnitPaise } from '../services/billing';
 import { localDb } from '../services/offline/localDatabase';
 import { CartLine } from '../types/pos';
 import { buildEscPosReceiptPayload } from '../utils/thermalPrint';
@@ -26,6 +27,8 @@ interface ReceiptModalProps {
   onClose: () => void;
   onPrinted?: () => Promise<unknown>;
   sample?: boolean;
+  billDate?: string;
+  billStatus?: string;
   printer?: ServerPrinter | null;
 }
 
@@ -44,6 +47,7 @@ export function ReceiptModal({
   onClose,
   onPrinted,
   sample = false,
+  billDate, billStatus,
   printer,
 }: ReceiptModalProps) {
   const { profile, sizeSpec, slip, picker } = usePaper('bill');
@@ -77,6 +81,36 @@ export function ReceiptModal({
   }, [open, outletName, outletAddress, outletGstin, outletPhone, outletLogoUrl]);
 
   const resolvedName = hotelBrand.name || outletName || 'Restaurant';
+
+  const [saving,setSaving]=useState(false);
+  async function saveBill() {
+    setSaving(true);
+    try {
+      const b=breakdown;
+      const totals:[string,number][]=[
+        ['Subtotal',b.subtotalPaise],['Discount',-b.totalDiscountPaise],
+        ['Service charge',b.serviceChargePaise],['Delivery',b.deliveryChargePaise],
+        ['CGST',b.cgstPaise],['SGST',b.sgstPaise],['IGST',b.igstPaise],
+        ['GST',b.cgstPaise || b.sgstPaise || b.igstPaise ? 0 : b.gstPaise],['Rounding',b.roundOffPaise]
+      ];
+      await downloadInvoice({
+        title:'Sales bill',reference:orderNumber,logo:hotelBrand.logoUrl,
+        status:[sample?'TEST / SAMPLE':'',billStatus?.toUpperCase()].filter(Boolean).join(' - ') || 'ORDER SUMMARY',
+        groups:[
+          ['Outlet',[resolvedName,hotelBrand.address,hotelBrand.phone,hotelBrand.gstin && 'GSTIN '+hotelBrand.gstin]],
+          ['Order',[billDate || new Date().toLocaleString('en-IN'),tableName,paymentSummary]]
+        ],
+        items:lines.map(l=>{
+          const rate=computeLineUnitPaise(l);
+          return {name:[l.item.name,l.variantName,...l.addons.map(a=>a.name)].filter(Boolean).join(' + '),
+            qty:String(l.quantity),rate,amount:rate*l.quantity};
+        }),
+        totals:totals.filter(([,value])=>!!value),
+        final:['Bill total',b.grandTotalPaise],
+      });
+    } catch {setPrintNote('Unable to download the bill. Please try again.');}
+    finally {setSaving(false);}
+  }
 
   const handleLogoUpload = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -219,6 +253,10 @@ export function ReceiptModal({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              <button type="button" disabled={saving} onClick={saveBill}
+                className="rounded-lg bg-[#123c32] px-3 py-2 text-xs font-semibold text-white">
+                {saving ? 'Preparing…' : 'Download PDF'}
+              </button>
               <button
                 type="button"
                 onClick={onClose}

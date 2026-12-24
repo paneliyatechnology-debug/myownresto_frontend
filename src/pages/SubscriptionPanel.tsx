@@ -1,4 +1,4 @@
-import { brandImage } from '../utils/brandImage';
+import { downloadInvoice } from '../utils/invoicePdf';
 import {SubscriptionBuyer} from './SubscriptionBuyer';
 import { lazy, Suspense, useContext, useEffect, useState } from 'react';
 import { Crown, DownloadSimple, ClockCounterClockwise, Receipt } from '@phosphor-icons/react';
@@ -112,7 +112,7 @@ export function SubscriptionPage() {
       <div className="flex flex-wrap gap-2">
         {['payments', 'plans', 'manage', 'buyer'].map(v => <button key={v} aria-pressed={view === v}
           className={view === v ? 'rounded-lg bg-[#123c32] px-3 py-2 text-xs font-bold text-white' : button}
-          onClick={() => select(v)}>{v === 'payments' ? 'Payments' : v === 'plans' ? 'Plan history' : v === 'buyer' ? 'GST details' : 'Plan & auto-renewal'}</button>)}
+          onClick={() => select(v)}>{v === 'payments' ? 'Payments & invoices' : v === 'plans' ? 'Plan history' : v === 'buyer' ? 'GST details' : 'Plan & auto-renewal'}</button>)}
       </div>
       {view !== 'manage' && failed && <p role="alert">Could not download PDF. Please retry.</p>}
     </div>
@@ -158,93 +158,27 @@ export function SubscriptionPage() {
 async function invoice(row: Entry) {
   type Profile = {name:string; address:string; gstin:string; logo:string; email:string;
     phone:string; footer:string; sac:string; rate?:number};
-  const [{jsPDF}, details] = await Promise.all([
-    import('jspdf'),
-    apiFetch<{tax?:{number:string; origin:string; place:string; net:number; parts:{label:string;rate:number;value:number}[]};issuer?:Profile; buyerGstin?:string; buyerAddress?:string}>('/api/v1/saas/invoices/' + row.invoice),
-  ]);
-  const company = details.issuer;
-  const pdf = new jsPDF();
-  const total = row.amount!;
-  const tax = details.tax;
-  const color = '#123c32';
-  pdf.setFillColor(color).rect(0,0,210,36,'F');
-  if (company?.logo) pdf.addImage(company.logo,'JPEG',14,8,45,20);
-  else if (!company?.name || company.name === 'MyOwnResto') {
-    const mark = await brandImage();
-    if (mark) pdf.addImage(mark,'PNG',14,9,18,18);
-    pdf.setTextColor('#fff8e9').setFontSize(15).text('MyOwnResto',35,20);
-  }
-  pdf.setTextColor('#ffffff').setFontSize(18).text(tax ? 'GST TAX INVOICE' : 'Payment receipt',195,16,{align:'right'});
-  pdf.setFontSize(11).text(row.test ? 'TEST MODE - NOT VALID FOR TAX CREDIT' : 'PAID',195,26,{align:'right'});
-  pdf.setTextColor(color);
-  let y = 47;
-  // Use browser text shaping for names and addresses in Indian scripts.
-  function line(text?: string, size = 10, bold = false) {
-    if (!text) return;
-    const clean = text.replace(/\s+/g,' ').trim();
-    if (!clean) return;
-    pdf.setFont('helvetica',bold?'bold':'normal').setFontSize(size);
-    if (/[^ -~]/.test(clean)) {
-      const canvas = document.createElement('canvas');
-      canvas.width=1800; canvas.height=80;
-      const ctx=canvas.getContext('2d')!;
-      ctx.fillStyle=color;
-      ctx.font=(bold?'bold ':'') + size*3.5 + 'px sans-serif';
-      ctx.fillText(clean,0,57,1800);
-      pdf.addImage(canvas,'PNG',15,y-5.7,180,8);
-    } else {
-      pdf.text(clean,15,y,{maxWidth:180});
-      y += (pdf.splitTextToSize(clean,180).length-1)*size*0.41;
-    }
-    y += size*0.35+2;
-  }
-  if(tax){
-    pdf.setFontSize(11).setFont('helvetica','bold').text('Invoice no.  '+tax.number,15,y);
-    pdf.text('Issue date  '+date(row.date),195,y,{align:'right'});
-    y+=9;
-    line('SUPPLIER',9,true);
-  }
-  line(company?.name || 'MyOwnResto',14,true);
-  line(company?.address);
-  line([company?.email,company?.phone].filter(Boolean).join('  |  '));
-  if (company?.gstin) line('GSTIN  ' + company.gstin);
-  if(tax)line('Supplier state  '+tax.origin);
-  y+=3;
-  line('BILLED TO',9,true);
-  line(row.business,12,true);
-  line(details.buyerAddress);
-  if (details.buyerGstin) line('GSTIN  ' + details.buyerGstin);
-  if(tax) {
-    line('Place of supply  '+tax.place,10,true);
-    line('Reverse charge  No');
-  } else line('Receipt ID   ' + row.invoice);
-  y+=3;
-  line('Payment date   ' + date(row.date) + ' IST');
-  line((row.recurring?'Razorpay auto-renewal':'Razorpay') + '   |   ' + row.payment);
-  y+=5;
-  line(['POS software subscription',label(row.plan),label(row.cycle),company?.sac && 'SAC ' + company.sac].filter(Boolean).join('   /   '),12,true);
-  if (y>220) { pdf.addPage(); y=22; }
-  function amount(title:string, value:number) {
-    pdf.setFont('helvetica','normal').setFontSize(11).text(title,15,y);
-    pdf.text('INR ' + price(value),195,y,{align:'right'});
-    y+=9;
-  }
-  if(tax){
-    amount('Taxable value',tax.net);
-    for(const part of tax.parts) amount(part.label+' ('+part.rate/100+'%)',part.value);
-  }
-  pdf.setFillColor('#e2f1e6').rect(12,y-4,186,16,'F');
-  y+=6;
-  amount(tax?'Invoice total (GST included)':row.test?'Simulated amount':'Total paid',total);
-  y+=4;
-  if(y>(tax?251:267)){pdf.addPage();y=22;}
-  if(row.test) line('Test payment only. No money collected.',9);
-  if(!tax) line('Subscription payment confirmation. Not a GST tax invoice.',9);
-  line(company?.footer,9);
-  if(tax){
-    const baseline=Math.max(268,y+12);
-    pdf.setDrawColor('#9baea9').line(133,baseline,195,baseline);
-    pdf.setFontSize(9).text('Authorised signatory',164,baseline+5,{align:'center'});
-  }
-  pdf.save('MyOwnResto-' + (row.test ? 'TEST-' : '') + (tax?.number.replace('/','-') || row.invoice) + '.pdf');
+  const details = await apiFetch<{tax?:{number:string; origin:string; place:string; net:number; parts:{label:string;rate:number;value:number}[]};issuer?:Profile; buyerGstin?:string; buyerAddress?:string}>('/api/v1/saas/invoices/' + row.invoice);
+  const {issuer:company,tax}=details;
+  const total=row.amount!;
+  const net=tax?.net ?? total;
+  await downloadInvoice({
+    title:tax?'GST tax invoice':'Payment receipt',
+    reference:(row.test?'TEST - ':'')+(tax?.number || row.invoice),
+    status:row.test?'TEST PAYMENT - NOT VALID FOR TAX CREDIT':'PAID',
+    logo:company?.logo,
+    groups:[
+      ['Supplier',[company?.name || 'MyOwnResto',company?.address,
+        [company?.email,company?.phone].filter(Boolean).join(' | '),
+        company?.gstin && 'GSTIN '+company.gstin,tax && 'Supplier state '+tax.origin]],
+      ['Billed to',[row.business,details.buyerAddress,details.buyerGstin && 'GSTIN '+details.buyerGstin,
+        tax && 'Place of supply '+tax.place+'   /   Reverse charge - No']],
+      ['Payment',[date(row.date)+' IST  /  Razorpay '+(row.recurring?'auto-renewal':'one-time payment'),row.payment]]
+    ],
+    items:[{name:['POS software subscription',label(row.plan),label(row.cycle),company?.sac && 'SAC '+company.sac].filter(Boolean).join(' / '),qty:'1',rate:net,amount:net}],
+    totals:tax?[['Taxable value',net],...tax.parts.map((part):[string,number]=>[part.label+' ('+part.rate/100+'%)',part.value])]:[],
+    final:[row.test?'Simulated amount':tax?'Total paid (GST included)':'Total paid',total],
+    notes:[row.test?'Test payment only. No money collected.':'',tax?'':'Subscription payment confirmation. Not a GST tax invoice.',company?.footer],
+    signature:!!tax,
+  });
 }

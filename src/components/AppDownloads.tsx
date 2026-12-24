@@ -6,12 +6,13 @@ import { AndroidLogo, AppleLogo, Copy, DownloadSimple, LinuxLogo, WindowsLogo, t
 import { QRCodeSVG } from 'qrcode.react';
 import { installHere, installState } from '../services/installPrompt';
 
+const androidVersion = '2.7.6';
 const packages: [string,Icon,string,string][] = [
   ['Windows',WindowsLogo,'64-bit · Setup EXE','MyOwnResto-Setup.exe'],
   ['Linux',LinuxLogo,'Ubuntu / Debian · 64-bit','myownresto-amd64.deb'],
   ['macOS',AppleLogo,'Apple silicon · ZIP with .app','MyOwnResto-mac-apple.zip'],
   ['macOS',AppleLogo,'Intel · ZIP with .app','MyOwnResto-mac-intel.zip'],
-  ['Android',AndroidLogo,'MyOwnResto 2.2.2 · Android 7+ · Signed Flutter APK. Sync all pending bills before updating.','MyOwnResto-Flutter.apk'],
+  ['Android',AndroidLogo,`MyOwnResto ${androidVersion} · Android 7+ · Signed Flutter APK. Sync all pending bills before updating.`,'MyOwnResto-Flutter.apk'],
 ];
 
 export function AppDownloads() {
@@ -74,7 +75,7 @@ export function AppDownloads() {
         {packages.map(([name,Logo,detail,file])=><div key={file} className="flex flex-wrap items-center gap-3 py-3">
           <span className="rounded-xl bg-[#edf4ec] p-2"><Logo weight="fill" size={24}/></span>
           <div className="min-w-0 flex-1"><strong>{name}</strong><p className="text-xs text-slate-600">{detail}</p></div>
-          {name==='Windows' && !desktopApp ? <WindowsDownload/> : <a className="app-secondary inline-flex items-center gap-2" download={file} href={'/downloads/'+file+(file.endsWith('.apk')?'?apk=1':'')} aria-label={'Download '+name+' '+detail}>
+          {name==='Windows' && !desktopApp ? <WindowsDownload/> : <a className="app-secondary inline-flex items-center gap-2" download={file} href={'/downloads/'+file+(file.endsWith('.apk')?`?apk=1&v=${androidVersion}`:'')} aria-label={'Download '+name+' '+detail}>
             <DownloadSimple size={17}/>{file.endsWith('.apk')?'Download APK':'Download'}
           </a>}
         </div>)}

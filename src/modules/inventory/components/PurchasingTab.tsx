@@ -1,3 +1,4 @@
+import { downloadInvoice } from '../../../utils/invoicePdf';
 import { DatePicker } from '../../../components/DatePicker';
 import {
   Buildings as Building2,
@@ -569,144 +570,37 @@ export function PurchasingTab({
 </html>`;
   };
 
-  const handleDownloadInvoice = async (inv: PurchaseInvoice) => {
+  const handleDownloadInvoice = async (inv: PurchaseInvoice | PurchaseOrder) => {
     if (downloading) return;
     setDownloading(true);
     try {
-      const { jsPDF } = await import('jspdf');
-      saveInvoice(inv, jsPDF);
+      const sup = supMap.get(inv.supplierId);
+      const order='poNumber' in inv;
+      const po=order ? inv : inv.purchaseOrderId ? poMap.get(inv.purchaseOrderId) : undefined;
+      const reference=order ? inv.poNumber : inv.invoiceNumber;
+      const totals:[string,number][]=[['Subtotal',inv.subtotalPaise],['Discount',-inv.discountPaise],['Tax / GST',inv.taxPaise]];
+      if (!order) totals.push(['Invoice total',inv.totalPaise],['Paid',inv.paidPaise]);
+      await downloadInvoice({
+        title:order?'Purchase order':'Purchase invoice',reference,status:inv.status.replace(/_/g,' ').toUpperCase(),
+        groups:[
+          ['Supplier',[sup?.name || inv.supplierId,sup?.code,sup?.contactPerson,sup?.phone,sup?.gstin && 'GSTIN '+sup.gstin]],
+          order ? ['Order details',[inv.orderDate,inv.expectedDate && 'Expected '+inv.expectedDate]]
+            : ['Invoice details',[inv.invoiceDate,inv.dueDate && 'Due '+inv.dueDate, po && 'Purchase order '+po.poNumber]]
+        ],
+        items:po?.lines?.length ? po.lines.map(l=>({
+          name:(ingMap.get(l.ingredientId)?.name || l.ingredientId)+' (tax '+l.taxRatePct+'%)',
+          qty:l.quantity+' '+(unitMap.get(l.unitId)?.code || ''),rate:l.unitCostPaise,amount:l.lineTotalPaise
+        })) : [{name:'Purchase (no item breakdown recorded)',qty:'1',rate:inv.subtotalPaise,amount:inv.subtotalPaise}],
+        totals,
+        final:order?['Order total',inv.totalPaise]:['Balance due',Math.max(0,inv.totalPaise-inv.paidPaise)],
+        notes:[inv.notes]
+      });
+      onNotice('Downloaded '+reference);
     } catch (error) {
       onError(error instanceof Error ? error.message : 'Could not download invoice');
     } finally {
       setDownloading(false);
     }
-  };
-
-  const saveInvoice = (inv: PurchaseInvoice, jsPDF: typeof import('jspdf').jsPDF) => {
-    const sup = supMap.get(inv.supplierId);
-    const po = inv.purchaseOrderId ? poMap.get(inv.purchaseOrderId) : undefined;
-    const balancePaise = Math.max(0, inv.totalPaise - inv.paidPaise);
-    const fmtRs = (paise: number) => `Rs. ${(paise / 100).toFixed(2)}`;
-
-    const doc = new jsPDF({ unit: 'pt', format: 'a4' });
-    const pageW = doc.internal.pageSize.getWidth();
-    let y = 48;
-
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(18);
-    doc.setTextColor(28, 28, 30);
-    doc.text('PURCHASE INVOICE', 44, y);
-
-    doc.setFontSize(11);
-    doc.setTextColor(0, 102, 204);
-    doc.text(inv.status.replace('_', ' ').toUpperCase(), pageW - 44, y, { align: 'right' });
-
-    y += 22;
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(10);
-    doc.setTextColor(99, 99, 102);
-    doc.text(`Invoice #: ${inv.invoiceNumber}`, 44, y);
-    doc.text(`Date: ${inv.invoiceDate}`, pageW - 44, y, { align: 'right' });
-
-    if (po) {
-      y += 15;
-      doc.text(`Purchase Order: ${po.poNumber}`, 44, y);
-    }
-
-    y += 22;
-    doc.setDrawColor(229, 229, 234);
-    doc.setFillColor(248, 248, 250);
-    doc.roundedRect(44, y, pageW - 88, 68, 8, 8, 'FD');
-
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(9);
-    doc.setTextColor(142, 142, 147);
-    doc.text('SUPPLIER / PARTY', 58, y + 18);
-    doc.text('PAYMENT SUMMARY', pageW - 58, y + 18, { align: 'right' });
-
-    doc.setFontSize(11);
-    doc.setTextColor(28, 28, 30);
-    doc.text(`${sup?.name || inv.supplierId}${sup?.code ? ` (${sup.code})` : ''}`, 58, y + 35);
-    doc.text(`Total: ${fmtRs(inv.totalPaise)}`, pageW - 58, y + 35, { align: 'right' });
-
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9.5);
-    doc.setTextColor(72, 72, 74);
-    const contactLine = [sup?.contactPerson, sup?.phone, sup?.gstin ? `GSTIN: ${sup.gstin}` : '']
-      .filter(Boolean)
-      .join('  |  ');
-    if (contactLine) doc.text(contactLine, 58, y + 52);
-    doc.text(`Paid: ${fmtRs(inv.paidPaise)}  |  Balance: ${fmtRs(balancePaise)}`, pageW - 58, y + 52, {
-      align: 'right',
-    });
-
-    y += 92;
-    doc.setFillColor(242, 242, 247);
-    doc.rect(44, y, pageW - 88, 24, 'F');
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(9);
-    doc.setTextColor(99, 99, 102);
-    doc.text('INGREDIENT', 54, y + 16);
-    doc.text('QTY', 300, y + 16, { align: 'right' });
-    doc.text('RATE', 385, y + 16, { align: 'right' });
-    doc.text('TAX', 445, y + 16, { align: 'right' });
-    doc.text('AMOUNT', pageW - 54, y + 16, { align: 'right' });
-
-    y += 24;
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(10);
-    doc.setTextColor(28, 28, 30);
-
-    const lines = po?.lines || [];
-    if (lines.length === 0) {
-      y += 22;
-      doc.setTextColor(99, 99, 102);
-      doc.text('Summary invoice (no PO line breakdown)', 54, y);
-      y += 10;
-    } else {
-      for (const l of lines) {
-        y += 22;
-        if (y > 740) {
-          doc.addPage();
-          y = 48;
-        }
-        const ingName = ingMap.get(l.ingredientId)?.name || l.ingredientId;
-        const unitCode = unitMap.get(l.unitId)?.code || '';
-        doc.text(ingName, 54, y);
-        doc.text(`${l.quantity} ${unitCode}`.trim(), 300, y, { align: 'right' });
-        doc.text(fmtRs(l.unitCostPaise), 385, y, { align: 'right' });
-        doc.text(`${l.taxRatePct}%`, 445, y, { align: 'right' });
-        doc.setFont('helvetica', 'bold');
-        doc.text(fmtRs(l.lineTotalPaise), pageW - 54, y, { align: 'right' });
-        doc.setFont('helvetica', 'normal');
-        doc.setDrawColor(242, 242, 247);
-        doc.line(44, y + 8, pageW - 44, y + 8);
-      }
-    }
-
-    y += 30;
-    const txLeft = pageW - 230;
-    const txRight = pageW - 54;
-    const addTotalRow = (label: string, value: string, bold = false) => {
-      doc.setFont('helvetica', bold ? 'bold' : 'normal');
-      doc.setFontSize(bold ? 11.5 : 10);
-      doc.setTextColor(28, 28, 30);
-      doc.text(label, txLeft, y);
-      doc.text(value, txRight, y, { align: 'right' });
-      y += 18;
-    };
-
-    addTotalRow('Subtotal', fmtRs(inv.subtotalPaise));
-    addTotalRow('Discount', `-${fmtRs(inv.discountPaise)}`);
-    addTotalRow('Tax / GST', fmtRs(inv.taxPaise));
-    doc.setDrawColor(28, 28, 30);
-    doc.line(txLeft, y - 8, txRight, y - 8);
-    addTotalRow('Grand Total', fmtRs(inv.totalPaise), true);
-    addTotalRow('Paid', fmtRs(inv.paidPaise));
-    addTotalRow('Balance Due', fmtRs(balancePaise), true);
-
-    doc.save(`PurchaseInvoice-${inv.invoiceNumber}.pdf`);
-    onNotice(`Downloaded PurchaseInvoice-${inv.invoiceNumber}.pdf`);
   };
 
   const handlePrintInvoice = (inv: PurchaseInvoice) => {
@@ -916,6 +810,8 @@ export function PurchasingTab({
                       </td>
                       <td className="whitespace-nowrap px-5 py-3 text-right">
                         <div className="inline-flex items-center gap-1.5">
+                          <button type="button" disabled={downloading} onClick={() => void handleDownloadInvoice(po)}
+                            className="rounded-full border px-3 py-1 font-semibold">PDF</button>
                           {po.status === 'draft' && (
                             <>
                               <button

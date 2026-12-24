@@ -117,6 +117,7 @@ export function OrdersPage({ params, pickupLabel = 'Takeaway' }: { params?: URLS
     void billPrinter().then(p => setPrinter(p ?? null)).catch(() => setPrinter(null));
   }, []);
   const [reprintData, setReprintData] = useState<{
+    sample?: boolean; billStatus?: string; billDate?: string;
     onPrinted: () => Promise<unknown>;
     orderNumber: string;
     tableName?: string;
@@ -374,7 +375,8 @@ export function OrdersPage({ params, pickupLabel = 'Takeaway' }: { params?: URLS
   const loadBillForPrint = async (id: string, preview: boolean) => {
     const output = async (bill: NonNullable<typeof reprintData>) => {
       if (preview || !printer) {
-        setReprintData(bill);
+        setReprintData({...bill, sample:row?.paymentMode==='test', billStatus:row?.status,
+          billDate:row && orderDate.format(new Date(row.createdAt))});
         return;
       }
       await submitBill(printer, bill);
@@ -700,14 +702,14 @@ export function OrdersPage({ params, pickupLabel = 'Takeaway' }: { params?: URLS
     <>
       {o.serverOrderId && <button type="button" onClick={() => void openChangeHistory(o)} className="min-h-9 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700">Cash history</button>}
       {permissions.includes('settle_bill') && o.status !== 'void' && o.status !== 'settled' && o.totalPaise > o.paidPaise && <button type="button" disabled={!o.serverVerified} title={o.serverVerified ? 'Collect the remaining balance in cash' : 'Sync and reconcile this order before taking payment'} onClick={() => openCash(o)} className="min-h-9 rounded-lg bg-blue-700 px-3 text-xs font-bold text-white disabled:opacity-40">Collect cash</button>}
-      {printer && <button type="button" disabled={printing} className="min-h-9 px-2 text-xs font-semibold underline" onClick={() => void reprint(o.id, true)}>Preview</button>}
+      {printer && <button type="button" disabled={printing} className="min-h-9 px-2 text-xs font-semibold underline" onClick={() => void reprint(o.id, true)}>Preview / PDF</button>}
       <button
         title={printer ? 'Print directly to ' + printer.queue : 'Preview bill'}
         disabled={printing}
         onClick={() => reprint(o.id)}
         className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 font-semibold text-slate-700 transition hover:border-blue-300 hover:text-blue-700"
       >
-        <Printer className="h-3.5 w-3.5 text-blue-600" /> Print bill
+        <Printer className="h-3.5 w-3.5 text-blue-600" /> {printer ? 'Print bill' : 'Bill / PDF'}
       </button>
       {permissions.includes('refund') && o.status === 'settled' && o.paidPaise > 0 && !o.isLocalRecord && (
         <button
@@ -907,7 +909,7 @@ export function OrdersPage({ params, pickupLabel = 'Takeaway' }: { params?: URLS
       })()}
 
       <div className="ios-card overflow-hidden rounded-[22px] border border-[#E5E5EA] bg-white">
-        <div className="flex flex-col gap-3 border-b border-[#E5E5EA] p-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="order-toolbar flex flex-col gap-3 border-b border-[#E5E5EA] p-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <div className="flex min-w-0 flex-wrap items-center gap-2.5">
             <div className="switch-set flex-wrap">
               {[
@@ -1016,7 +1018,7 @@ export function OrdersPage({ params, pickupLabel = 'Takeaway' }: { params?: URLS
                 </span>
               </div>
               {o.status !== 'void' && <div className="rounded-lg bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-800">Balance due: {formatRupees(Math.max(0, o.totalPaise - o.paidPaise))}</div>}
-              <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-3">
+              <div className="order-card-actions border-t border-slate-100 pt-2">
                 {orderActions(o)}
               </div>
             </div>
@@ -1376,6 +1378,9 @@ export function OrdersPage({ params, pickupLabel = 'Takeaway' }: { params?: URLS
         <ReceiptModal
           open
           printer={printer}
+          sample={reprintData.sample}
+          billStatus={reprintData.billStatus}
+          billDate={reprintData.billDate}
           onPrinted={reprintData.onPrinted}
           orderNumber={reprintData.orderNumber}
           tableName={reprintData.tableName}
