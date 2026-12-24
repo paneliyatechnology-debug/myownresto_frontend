@@ -1,0 +1,10 @@
+.site-logo { display:inline-flex; align-items:center; gap:9px; white-space:nowrap; color:#113d32; font:800 24px/1 "Plus Jakarta Sans",sans-serif; letter-spacing:-.055em }
+.site-logo img { width:1.83em; height:1.83em }
+.site-logo em { font:bold italic 1.14em/1 Georgia,serif; letter-spacing:-.055em; color:#bf461e; margin-left:.035em }
+:is(footer,.cook-brand) .site-logo { color:#fff8e9 }
+:is(footer,.cook-brand) .site-logo em { color:#ffbc82 }
+:is(footer,.cook-brand) .site-logo img { filter:drop-shadow(0 0 1px #ffbc82) }
+
+.station-brand .site-logo,.cook-brand .site-logo { font-size:18px; gap:8px }
+.station-brand .site-logo img,.cook-brand .site-logo img { width:34px; height:34px }
+.site-logo strong { font:inherit }

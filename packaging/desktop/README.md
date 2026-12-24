@@ -1,0 +1,9 @@
+# MyOwnResto desktop
+
+Run npm ci --prefix packaging/desktop once to install the pinned branding tools. Run npm run package:desktop from the frontend root on Linux with Node, npm dependencies, Python 3, curl, tar, zip, unzip, dpkg-deb, NSIS and rcodesign on PATH. This builds the POS with same-origin APIs, checks the pinned Electron runtimes, then writes Windows Setup, a Debian package and two Mac app ZIPs to public/downloads and dist/downloads. Use ELECTRON_CACHE_DIR to reuse downloaded runtimes.
+
+Windows installs per user. Linux targets Debian/Ubuntu x86-64. On Mac move the extracted app into Applications. Mac bundles use ad-hoc signatures. For public distribution sign Windows builds and sign and notarize Mac builds using publisher certificates.
+
+Set DESKTOP_BACKEND_URL in the build environment or .env to a stable HTTPS origin. For a LAN IP set DESKTOP_SERVER_CERT to the matching public server certificate. Only the origin and SHA-256 fingerprint are packaged in server.json. Rebuild after the address or certificate changes. Existing clients need to sync any outstanding bills before moving to another origin. The server must serve /api and /socket.io. Sign in and wait for the menu before disconnecting. Offline orders and cash payments are stored in IndexedDB under the signed-in workspace. Keep the app running or reopen it to sync. If authentication expires, reconnect and sign in to the original account. Avoid clearing local data, signing out or switching addresses with pending bills. Only use temporary addresses for tests. Online payment gateways and live multi-terminal updates require connectivity.
+
+QA on a dedicated server: sign in, load the menu, stop the server, restart the app, settle a takeaway with exact cash, restart again offline and restore the server. Check for exactly one settled order and payment with matching amounts and one kitchen ticket. Repeat on each target OS.

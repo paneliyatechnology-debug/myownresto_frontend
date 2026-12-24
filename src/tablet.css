@@ -1,0 +1,233 @@
+/* A modal drawer leaves the full work surface available on tablets. */
+.station-drawer {
+  margin: 0;
+  padding: 0;
+  width: min(326px,90vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  border: 0;
+  background: #12362f;
+  overscroll-behavior: contain;
+}
+.station-drawer::backdrop { background: #0c25228c }
+.station-drawer .station-sidebar { width: 100%; height: 100%; padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom) }
+.station-drawer .station-brand { padding: 12px 16px }
+.station-drawer .station-nav a,.station-drawer .station-find,.station-drawer .station-section { min-height: 44px }
+.station-drawer .station-brand button,.station-drawer .station-user button { padding: 12px }
+.station-drawer .station-nav { overscroll-behavior: contain }
+.station-drawer .station-links a { font-size: 14px; gap: 12px }
+.station-drawer .station-links a svg { width: 19px; height: 19px }
+.station-drawer .station-running { min-height: 44px }
+
+/* Keep the bill shortcut in its own row. Only the results pane scrolls. */
+@media screen and (max-width: 959px) {
+  .order-shortcut { position: fixed; bottom: max(12px,env(safe-area-inset-bottom)); left: 12px; right: 12px; z-index: 30 }
+}
+@media screen and (min-width: 600px) and (max-width: 959px) and (min-height: 520px) {
+  .register { height: 100%; min-height: 0; grid-template-rows: auto minmax(0,1fr) auto; padding: 0 }
+  .catalog-results,.catalog-floor { overflow: auto; overscroll-behavior: contain }
+  .order-shortcut { position: static; z-index: auto; grid-row: 3; margin: 10px var(--gutter) max(12px,env(safe-area-inset-bottom)); padding-block: 10px; box-shadow: 0 4px 10px #163c341f }
+  .bill-dock.is-open { height: 100dvh; border-radius: 18px 0 0 18px; width: min(92%,470px) }
+}
+@media screen and (min-width: 600px) and (max-width: 1366px) {
+  .workspace { min-height: 0 }
+  .station-bar { padding-inline: 14px; height: 58px; gap: 8px }
+  .station-tools { gap: 7px; flex: none }
+  .station-tool { min-height: 42px; min-width: 42px; padding: 10px }
+  .station-tools :is([data-tour] button,button[aria-label="Alerts and notifications"]) { min-height: 40px; min-width: 40px }
+  .station-tools [data-tour="outlet-switcher"] > div > button { max-width: 190px }
+  .station-page { padding: 18px 18px max(24px,env(safe-area-inset-bottom)) }
+  .station-page :is(.section-content,.grid) > * { min-width: 0 }
+  .station-page :is(.page-heading,.page-actions,.switch-set) { max-width: 100%; flex-wrap: wrap }
+  .station-page :is(.page-actions > button,.switch-set button,.app-primary,.app-secondary,.section-nav button,.kitchen-filters button) { min-height: 42px }
+  .station-page :is(.page-heading,.metric-strip,.team-card,.section-content,.growth-panels) { overflow-wrap: anywhere }
+  .station-page .page-heading > * { max-width: 100% }
+  .section-nav button { flex: 1 0 auto; justify-content: center; padding: 10px 13px; font-size: 13px }
+  .section-nav button span { flex: initial }
+  .station-page .metric-strip > * { padding: 15px; border-bottom: 1px solid var(--line) }
+  .station-page :is(.overflow-x-auto,.overflow-auto) { max-width: 100%; overscroll-behavior-x: contain }
+  .station-page :where(.app-card,.ios-card,section,form) > div:has(> table) { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain }
+  .station-page :is(select,textarea,input:not([type=checkbox],[type=radio],[type=range])) { max-width: 100% }
+  .station-page :is(form,.page-actions) :is(select,input:not([type=checkbox],[type=radio],[type=range],[type=file])) { min-height: 40px }
+  .station-page .fixed.inset-0:has(> :is(form,div).w-full) { overflow-y: auto; overscroll-behavior: contain }
+  .station-page .fixed.inset-0 > :is(form,div).w-full:not(.h-full) { max-height: calc(100dvh - 32px); overflow-y: auto }
+  .floor-tools button,.floor-room header button,.seat-options > button,.seat-options > div { min-height: 42px }
+  .floor-picker-tools button { min-height: 40px }
+  .catalog-floor { padding: 12px }
+  .catalog-floor .floor-plan { gap: 9px }
+  .catalog-floor .floor-plan button { padding: 10px; overflow-wrap: anywhere }
+  .catalog-floor .floor-plan .dining-table { max-width: 136px }
+  .catalog-floor > div > p { font-size: 13px; padding: 10px 12px }
+  .room-tables { grid-template-columns: repeat(auto-fill,minmax(159px,1fr)); padding: 15px 9px; gap: 14px 5px }
+  .room-tables figcaption { min-height: 36px; gap: 4px; margin-top: 1px }
+  .room-tables figcaption button { width: 34px; height: 36px }
+  .room-tables figcaption strong { font-size: 12px }
+  .seat-options div button { min-width: 40px }
+  .stock-nav details button,.stock-actions button,.stock-guide button { min-height: 44px }
+  .register { --gutter: 12px }
+  .register-bar { min-width: 0 }
+  .register-table > select { min-height: 42px; max-width: 100% }
+  .register-tools > div:not(.order-modes,.register-layout) button { min-height: 42px; padding-inline: 10px }
+  .register .order-modes button { min-height: 39px; padding-inline: 9px }
+  .register-layout button,.category-pagers button { width: 38px; height: 40px }
+  .catalog { padding-top: 11px; gap: 11px 8px }
+  .catalog-search,.catalog-actions,.catalog-results { min-width: 0 }
+  .category-options button { min-height: 43px; scroll-snap-align: start }
+  .category-viewport { scroll-snap-type: x proximity }
+  .category-pagers { gap: 6px }
+  .dish-grid:not(.dish-list) { gap: 11px }
+  .dish-favorite { width: 34px; height: 34px; top: 11px; right: 11px }
+  .dish-stepper button,.bill-stepper button { width: 34px; height: 34px }
+  .dish-stepper,.dish-plus { bottom: 7px; right: 7px }
+  .dish.is-selected .dish-price { max-width: calc(100% - 90px); font-size: 13px }
+  .dish-list .dish-favorite { top: 4px; right: 7px }
+  .dish-list .dish-main { min-height: 89px; padding-right: 101px }
+  .bill-tools button { min-height: 39px }
+  .bill-actions button { min-height: 44px }
+  .bill-foot { padding: 11px 14px max(12px,env(safe-area-inset-bottom)) }
+  .bill-heading { padding: 12px 14px }
+  .bill-total { margin-top: 8px; padding-block: 9px }
+  .bill-pay kbd,.catalog-search kbd { display: none }
+  .payment-sheet { max-height: calc(100dvh - 24px); overflow-y: auto }
+  .login-page { min-height: 100dvh }
+  .login-panel,.login-hero { padding: clamp(24px,3.3vw,42px) }
+  .login-card { padding: 27px }
+  .login-input { font-size: 16px }
+  .login-hero h1 { font-size: clamp(36px,3.8vw,48px) }
+  .login-hero > div:nth-child(2) { margin-block: 32px }
+}
+@media screen and (min-width: 960px) and (max-width: 1279px) {
+  .register:not(.menu-only,.ticket-only) { grid-template-columns: minmax(0,1fr) clamp(340px,34vw,388px) }
+  .register-tools { gap: 6px }
+  .register-table > select { width: 128px }
+  .register .order-modes button { padding-inline: 8px; gap: 5px }
+}
+@media screen and (min-width: 600px) and (max-width: 760px) {
+  .station-tools { gap: 3px }
+  .station-tools [data-tour="outlet-switcher"] > div > button { max-width: 140px }
+  .station-page { padding-inline: 12px }
+  .station-page .metric-strip { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .register .order-modes { width: auto }
+  .register-tools { gap: 5px }
+  .register .order-modes button { padding-inline: 6px }
+}
+@media screen and (min-width: 600px) and (max-height: 680px) {
+  .station-bar { height: 50px }
+  .register { --gutter: 8px }
+  .catalog { gap: 8px; padding-top: 8px }
+  .receipt-panel { min-height: 440px }
+  .catalog-floor > div > p { display: none }
+  .catalog-floor .floor-picker-tools { margin-top: 0; padding-bottom: 8px }
+  .catalog-floor .floor-plan { margin-top: 10px }
+  .catalog-floor .floor-plan .dining-table { max-width: 120px }
+  .bill-heading,.bill-foot,.bill-total { padding-block: 6px }
+  .empty-bill { padding-block: 8px }
+  .empty-bill > div { width: 48px; height: 48px }
+  .empty-bill strong { margin-top: 6px }
+  .floor-dialog form { gap: 12px; padding: 16px 20px }
+  .floor-preview > .dining-table { width: 128px }
+  .login-page .login-hero > div:nth-child(2) { margin-block: 14px }
+  .login-hero > div:nth-child(2) > .grid { margin-top: 15px }
+  .login-panel { padding: 20px }
+  .login-card { padding: 19px 26px }
+  .login-card > div:first-child { margin-bottom: 12px }
+}
+@media (pointer: coarse) {
+  .station-page :is(input,textarea,select):focus,.station-pos :is(input,textarea,select):focus { font-size: max(16px,1em) }
+  .workspace button,.workspace a { touch-action: manipulation }
+}
+
+/* Use rows of touch controls when filters and actions cannot share one line. */
+@media screen and (min-width: 600px) and (max-width: 1366px) {
+  .report-search input { min-height: 43px }
+  .report-print .page-heading > div:first-child { align-items: start }
+  .report-print .page-heading > div:first-child > button { min-height: 42px; flex-shrink: 0 }
+  .report-print :is(button,input[type=date]),.order-table button { min-height: 39px }
+  .order-table :is(td,th) { padding-inline: 9px }
+  .order-table td:first-child { max-width: 240px; white-space: normal; overflow-wrap: anywhere }
+  .order-table td:last-child { min-width: 206px }
+  .order-table td:last-child > div { gap: 6px }
+  .order-table td button { padding-inline: 9px; font-size: 12px }
+  .purchase-tools.ios-card { flex-direction: column; align-items: stretch }
+  .purchase-tools > div:first-child { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 4px }
+  .purchase-tools > div:first-child button { white-space: normal; justify-content: center; padding: 7px; min-height: 42px }
+  .purchase-tools > div + div > div:first-child { flex: 1 1 195px }
+  .purchase-tools > div + div > button { min-height: 40px }
+  .purchase-tools > div + div > div input { min-height: 40px }
+  .purchase-tools > div + div > div svg { top: 12px }
+  .kitchen-lane { scroll-margin: 12px }
+  .kitchen-lane .ticket-stages button { min-height: 42px }
+  .kitchen-lane .ios-card { overflow-wrap: anywhere }
+  .category-buttons button,.menu-categories form button,.floor-plan > button { min-height: 40px }
+  .menu-manager .overflow-x-auto :is(th,td) { padding-inline: 9px }
+  .public-site header nav a,.public-site header button,.public-site form button,
+  .customer-menu button,.customer-tracking button { min-height: 42px }
+  .customer-menu :is(input,select,textarea),.customer-tracking input,.public-site form input { min-height: 42px; font-size: 16px; min-width: 0 }
+  .customer-menu :is(header,main),.customer-tracking main { overflow-wrap: anywhere }
+  .customer-menu .fixed.inset-0 > div { max-height: 100dvh; padding-bottom: env(safe-area-inset-bottom) }
+  .customer-menu .fixed.inset-0 form { min-height: 0 }
+  .customer-menu .fixed.inset-x-0 { padding-bottom: env(safe-area-inset-bottom) }
+  .customer-menu main > section { scroll-margin-top: 150px }
+  .customer-tracking main { max-width: 780px; padding: 24px }
+}
+.order-cards { font-size: 12px; overflow-wrap: anywhere }
+.order-cards button { min-height: 40px }
+@media screen and (min-width: 700px) and (max-width: 959px) {
+  .order-cards { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; padding: 12px; background: var(--paper) }
+  .order-cards > div { background: white; border: 1px solid var(--line); border-radius: 14px }
+  .order-cards > div > div:first-child > span { flex: none }
+  .order-cards button { flex: auto; justify-content: center; min-height: 42px }
+}
+@media screen and (min-width: 600px) and (max-width: 959px) {
+  .report-search { max-width: none }
+  .station-page .report-list { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .station-page .report-print .metric-strip { grid-template-columns: repeat(auto-fit,minmax(min(155px,100%),1fr)) }
+  .station-page :is(.team-grid,.permission-grid) { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .stock-content[data-view=shifts] :is(th,td) { padding-inline: 8px }
+  .overview .dash-panel { min-width: 0 }
+  .overview .activity-line { flex-wrap: wrap; gap: 7px }
+  .overview .day-figures > div { min-width: 0; overflow-wrap: anywhere; padding-inline: 13px }
+  .day-figures strong { font-size: 21px }
+}
+@media screen and (min-width: 600px) and (max-width: 739px) {
+  .purchase-tools > div:first-child { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .purchase-tools > div + div > div:first-child { flex-basis: 100% }
+  .purchase-tools > div + div > button { flex: auto; justify-content: center }
+}
+@media screen and (min-width: 600px) and (max-width: 1023px) and (min-height: 860px) {
+  .login-page { grid-template-rows: auto 1fr }
+  .login-hero { display: flex; min-height: 34dvh; justify-content: center; padding: 30px clamp(38px,7vw,75px) 56px }
+  .login-hero > div:nth-child(2) { margin: 22px 0 0; max-width: none }
+  .login-hero > div:nth-child(2) > :is(.grid,span),.login-hero > p,.login-panel > div > div:first-child { display: none }
+  .login-card { background: white }
+  .login-hero h1 { margin: 0; font-size: clamp(28px,4.6vw,39px) }
+  .login-hero h1 br { display: none }
+  .login-hero > div > p { margin-top: 10px; max-width: 520px; font-size: 15px; line-height: 1.5 }
+  .login-panel { align-items: flex-start; padding-top: 0 }
+  .login-panel > div { margin-top: -38px; position: relative; max-width: 495px }
+}
+
+@media screen and (min-width: 600px) and (max-width: 1366px) {
+  .workspace[data-screen=kds] .page-heading :is(label,button) { min-height: 42px }
+  .station-pos .payment-sheet :is(button,select,input:not([type=radio],[type=checkbox])) { min-height: 40px }
+  .payment-sheet .payment-layout > div { min-width: 0 }
+  .station-page .stock-nav summary { min-height: 44px }
+  .stock-content :is(.recipe-line,.purchase-line) { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px }
+  .stock-content :is(.recipe-line,.purchase-line) > * { grid-column: span 1 }
+  .stock-content :is(.recipe-line,.purchase-line) > label:first-child { grid-column: 1/-1 }
+  .stock-content .purchase-line > label:first-child { grid-column: 1/4 }
+  .stock-content .purchase-line > div:last-child { grid-row: 1; grid-column: 4; padding-bottom: 0 }
+  .stock-content :is(.recipe-line,.purchase-line) > div:last-child button { min-height: 40px; min-width: 40px }
+  .public-site .grid > * { min-width: 0 }
+  .public-site form :is(input,select,textarea) { max-width: 100% }
+}
+@media screen and (min-width: 600px) and (max-width: 859px) {
+  .stock-nav > button,.stock-nav summary { font-size: 12px; padding-inline: 2px }
+  .payment-layout { gap: 12px }
+  .payment-summary { padding: 13px }
+  .payment-sheet .payment-layout .grid { grid-template-columns: minmax(0,1fr) }
+}
+@media screen and (min-width: 701px) and (max-width: 859px) {
+  .payment-layout { grid-template-columns: minmax(0,1fr) minmax(210px,34%) }
+}

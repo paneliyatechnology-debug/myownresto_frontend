@@ -1,0 +1,20 @@
+import type { HeldOrder, TableInfo } from '../../types/pos';
+
+interface CurrentBill {
+  selectedTableId: string;
+  activeOrderId: string | null;
+  collabOrderId: string | null;
+  hasItems: boolean;
+}
+
+export function planTableSwitch(current: CurrentBill, table: TableInfo | undefined, heldOrders: HeldOrder[]) {
+  // A previous party's shortcut must never take priority over the current bill.
+  const held = table && heldOrders.find(h =>
+    h.orderType === 'dine_in' && h.tableId === table.id &&
+    (!table.activeOrderId || table.activeOrderId === h.liveOrderId || table.activeOrderId === h.activeOrderId)
+  );
+  const saved = Boolean(current.activeOrderId || current.collabOrderId);
+  const assignCart = current.hasItems && !saved && !current.selectedTableId && table?.status === 'free' &&
+    !table.activeOrderId && !held;
+  return { held, assignCart, park: saved || (current.hasItems && !assignCart) };
+}

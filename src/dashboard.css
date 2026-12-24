@@ -1,0 +1,107 @@
+.overview { display: grid; gap: 19px; grid-template-columns: minmax(0,1fr) }
+.day-summary,.overview-analytics { display: grid; gap: 18px; grid-template-columns: minmax(0,2fr) minmax(300px,1fr) }
+.day-summary { grid-template-columns: minmax(300px,1fr) minmax(0,2fr) }
+.day-sales,.day-figures,.dash-panel { border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--lift); background: white }
+.day-sales { position: relative; isolation: isolate; overflow: hidden; padding: 20px 24px; background: var(--pine); border-color: var(--pine); color: white }
+.day-sales svg { position: absolute; width: 49%; bottom: -18%; right: -10%; filter: drop-shadow(0 8px 8px #0c261c75); z-index: -1 }
+.day-summary span { font-size: 13px; font-weight: 500 }
+.day-summary strong { display: block; font: 750 clamp(19px,1.65vw,27px) var(--headline); letter-spacing: -.7px; overflow-wrap: anywhere; margin: 6px 0 }
+.day-sales { background: linear-gradient(115deg,#10372f,#23634d); padding-right: 36% }
+.day-sales strong { font-size: clamp(26px,2.2vw,36px); margin: 3px 0 11px }
+.day-summary small { display: block; font-size: 12px; color: var(--muted); line-height: 1.6 }
+.day-sales small { color: #d0e2d7 }
+.day-figures { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); align-items: center; padding: 18px 0 }
+.day-figures > div { padding-inline: clamp(13px,1.7vw,27px) }
+.day-figures > div + div { border-left: 1px solid var(--line) }
+.day-figures svg { background: #e2f3e8; width: 36px; height: 36px; padding: 7px; border-radius: 11px; margin-bottom: 10px; color: var(--jade) }
+.day-figures div:nth-child(2) svg { background: #ffede0; color: var(--clay) }
+.day-figures div:last-child svg { background: #f7f1d9; color: #94701f }
+.dash-panel { min-width: 0; padding: 19px 22px; font-size: 13px }
+.panel-title,.mix-row,.activity-line,.rank-line,.dash-link { display: flex; align-items: center; gap: 10px }
+.panel-title { justify-content: space-between; flex-wrap: wrap; margin-bottom: 12px }
+.panel-title h3 { font: 700 17px var(--headline); letter-spacing: -.5px }
+.panel-title > span,.mix-row span,.activity-line small { font-size: 12px; color: var(--muted) }
+.panel-title select { border-radius: 8px; border: 1px solid var(--line); padding: 6px; font-size: 12px }
+.trend-total,.mix-ring strong { font: 700 24px var(--headline); color: var(--pine); letter-spacing: -.8px }
+.sales-chart { position: relative; margin: 32px 0 30px 43px; height: 168px; display: flex }
+.chart-guide { position: absolute; width: 100%; border-top: 1px dashed var(--line) }
+.chart-guide span { position: absolute; right: 101%; top: -8px; color: var(--muted); font-size: 11px }
+.chart-column { flex: 1; min-width: 0; display: flex; justify-content: center; align-items: end; position: relative }
+.trend-area { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
+.chart-column span { position: absolute; transform: translateY(50%); background: white; border-radius: 50%; width: 9px; height: 9px; border: 2px solid var(--jade) }
+.chart-column:last-child span { background: #ffb67f; width: 13px; height: 13px }
+.chart-column:is(:hover,:focus) span { box-shadow: 0 0 0 6px #519d8030; background: var(--jade) }
+.chart-column small { position: absolute; bottom: -25px; color: var(--muted); white-space: nowrap }
+.chart-column b { position: absolute; z-index: 2; top: -21px; white-space: nowrap; background: var(--pine); border-radius: 6px; color: white; font-size: 11px; padding: 5px 9px }
+.mix-ring { width: 146px; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; margin: 20px auto 17px }
+.mix-ring > div { display: grid; align-content: center; text-align: center; background: white; border-radius: 50%; width: 75%; height: 75%; color: var(--muted); font-size: 12px }
+.mix-row { padding: 6px 0 }
+.mix-row strong { margin-left: auto }
+.mix-row span { width: 38px; text-align: right }
+.activity-list { max-height: 360px; overflow: auto }
+.activity-line { width: 100%; text-align: left; padding: 10px 3px; border-bottom: 1px solid var(--line) }
+.activity-line:hover:enabled { background: var(--paper) }
+.activity-line svg { color: var(--jade); flex: none }
+.activity-line small { display: block; font-weight: 400 }
+.activity-line span:first-of-type { flex: 1; overflow-wrap: anywhere }
+.activity-line span + span { background: var(--soft); border-radius: 6px; padding: 4px 8px; font-size: 11px; color: var(--jade) }
+.activity-line > strong { min-width: 86px; text-align: right }
+.rank-line { margin-block: 13px; font-size: 12px }
+.rank-line span { border-radius: 7px; padding: 4px 8px; background: var(--soft); color: var(--jade); font-weight: 700 }
+.rank-line > div { flex: 1; overflow-wrap: anywhere }
+.rank-line > div > div { height: 4px; margin-top: 5px; background: var(--soft); border-radius: 5px }
+.rank-line > div > div > div { background: #5a947c; border-radius: inherit; height: 100% }
+.panel-empty { text-align: center; color: var(--muted); padding: 35px 4px; border-block: 1px dashed var(--line) }
+.dash-link { color: var(--jade); font-weight: 600; padding-top: 15px }
+.dash-link:hover { text-decoration: underline }
+@media (min-width: 801px) {
+  .day-figures { gap: 14px; background: none; border: 0; box-shadow: none; padding: 0; align-items: stretch }
+  .day-figures > div { display: flex; flex-direction: column; justify-content: center; border: 1px solid var(--line); border-radius: 17px; background: white; box-shadow: var(--lift); padding-block: 17px }
+  .overview-analytics:last-child { align-items: start }
+}
+@media (max-width: 1130px) {
+  .day-summary { grid-template-columns: minmax(245px,1fr) minmax(0,2fr) }
+  .dash-panel { padding: 16px }
+}
+@media (max-width: 800px) {
+  .day-summary,.overview-analytics { grid-template-columns: minmax(0,1fr); gap: 12px }
+  .day-sales svg { max-width: 205px; right: -5% }
+}
+@media (max-width: 560px) {
+  .overview { gap: 12px }
+  .day-figures { padding-block: 7px; grid-template-columns: 1fr }
+  .day-figures > div { display: grid; grid-template-columns: auto 1fr auto; column-gap: 12px; align-items: center; padding: 10px 15px }
+  .day-figures > div + div { border-top: 1px solid var(--line); border-left: none }
+  .day-figures :is(svg,strong) { grid-row: span 2; margin: 0 }
+  .day-figures small { grid-column: 2 }
+  .chart-column small { font-size: 9px }
+  .activity-line { font-size: 12px; gap: 5px }
+  .activity-line svg { display: none }
+}
+
+.overview[data-priority=orders] .sales-analysis { order: 1 }
+.day-sales .business-art { height: auto; color: #ffc499; bottom: -8%; right: -3%; opacity: .88 }
+
+.overview .page-heading > div:first-child { display: flex; flex-direction: column-reverse; gap: 5px }
+.overview .page-heading h2 { color: var(--pine); overflow-wrap: anywhere }
+.overview .page-heading em { color: var(--clay) }
+.overview .page-heading p { margin: 0; color: var(--clay); text-transform: uppercase; font-size: 11px; font-weight: 700; letter-spacing: 1.2px }
+.overview .page-heading p::before { content: ''; display: inline-block; vertical-align: middle; width: 22px; height: 1px; background: currentColor; margin-right: 9px }
+.overview .page-actions .emphasis { background: var(--pine); color: white }
+.overview .day-sales { background: var(--pine); display: flex; flex-direction: column; justify-content: center }
+.sales-print { position: absolute; z-index: -1; width: 40%; max-height: 92%; object-fit: contain; right: 1%; bottom: 5% }
+.day-sales > span { color: #ffca9d; font-weight: 650 }
+.day-figures > div { background: #e6f2e9 }
+.day-figures > div:nth-child(2) { background: #ffead9 }
+.day-figures > div:last-child { background: #fff3cf }
+.day-figures { overflow: hidden }
+.day-figures small { color: #536357 }
+.day-figures > div svg { background: #ffffffc9 }
+.day-figures strong { color: var(--pine) }
+.overview .panel-title h3 { font: 22px var(--serif); letter-spacing: -.7px; color: var(--pine) }
+.overview .switch-set button[aria-pressed=true] { background: var(--pine); color: white }
+.overview .mix-row + .mix-row { border-top: 1px dashed var(--line) }
+@media (max-width:800px) {
+  .day-figures { padding: 0; align-items: stretch }
+  .day-figures > div { padding-block: 13px }
+}

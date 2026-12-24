@@ -1,0 +1,146 @@
+/* Section navigation, summaries and data views. */
+.section-layout { display: grid; grid-template-columns: 207px minmax(0,1fr); align-items: start; gap: 18px }
+.section-layout > *,.section-content > *,.section-content .grid > * { min-width: 0 }
+.section-nav { position: sticky; top: 16px; max-height: calc(100dvh - 96px); overflow: auto; display: grid; padding: 8px; gap: 3px; border-radius: 15px; border: 1px solid var(--line); background: white; box-shadow: var(--lift) }
+.section-nav button { display: flex; align-items: center; gap: 8px; border-radius: 9px; padding: 12px 10px; text-align: left; font-size: 13px; font-weight: 500; color: #57675f }
+.section-nav button:hover { background: var(--paper) }
+.section-nav button[aria-pressed=true] { color: var(--pine); font-weight: 650; background: var(--soft); box-shadow: inset 3px 0 var(--jade) }
+.section-nav span { flex: 1 }
+.section-nav svg { flex: none }
+.section-nav small { padding: 1px 6px; font-weight: 600; border-radius: 5px; background: var(--paper); color: var(--jade) }
+.section-nav button[aria-pressed=false] .section-pointer { visibility: hidden }
+.workspace[data-screen="roles"] .section-nav button { text-transform: capitalize }
+.metric-strip { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(165px,100%),1fr)); border: 1px solid var(--line); border-radius: 16px; background: white; box-shadow: var(--lift); overflow: hidden }
+.station-page .metric-strip > * { min-width: 0; border-radius: 0; border: 0; border-right: 1px solid var(--line); box-shadow: none; padding: 18px; overflow-wrap: anywhere }
+.station-page .metric-strip > :first-child { background: var(--soft) }
+.station-page .metric-strip > :last-child { border: 0 }
+.metric-strip .num { font-family: var(--headline); letter-spacing: -.4px }
+.station-page :is(.ios-card,.app-card,.section-content section,.report-print > div:not(.page-heading,.metric-strip)):where(:not(.metric-strip > *)) {
+  border-color: var(--line); border-radius: 16px; background-color: white; box-shadow: var(--lift)
+}
+.station-page :is(input:not([type=checkbox],[type=radio],[type=file]),select,textarea) { min-width: 0; border-radius: 9px; border-color: #d3ddd5; font-size: 13px; color: var(--ink) }
+.station-page input::placeholder,.station-page textarea::placeholder { color: #849189 }
+.station-page :is(button,select,input).rounded-full { border-radius: 9px }
+.station-page table { font-size: 13px; color: var(--ink) }
+.station-page th { background: #e9f1eb; color: #345447; font-size: 11px; letter-spacing: .045em; font-weight: 600; padding-block: 12px }
+.station-page td { padding-block: 13px; border-bottom: 1px solid #eef0eb }
+.station-page tbody tr:hover { background: #f3f8f4 }
+.station-page :where(.ios-card,.app-card,section) h3 { font-family: var(--headline); font-weight: 700 }
+.payment-mix,.kitchen-filters { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px }
+.payment-mix { padding: 9px 4px }
+.kitchen-filters .switch-set { background: white; border: 1px solid var(--line); max-width: 100%; flex-wrap: wrap }
+.kitchen-filters .switch-set button { text-transform: capitalize; padding: 9px 12px }
+.kitchen-filters .switch-set button[aria-pressed=true] { background: var(--pine); color: white }
+.kitchen-filters button > span:last-child { border-radius: 6px; padding-inline: 6px; background: #95b5a639 }
+.kitchen-board { display: grid; grid-template-columns: repeat(2,minmax(280px,1fr)); gap: 16px; overflow-x: auto; padding-bottom: 14px; scroll-snap-type: x proximity }
+.kitchen-lane { min-width: 0; --stage: #d68447; display: grid; align-content: start; gap: 12px }
+.kitchen-board .kitchen-lane { scroll-snap-align: start; min-height: 280px; padding: 10px; border-radius: 15px; background: #eaece6 }
+.kitchen-lane[data-stage="preparing"] { --stage: #c5a02f }
+.kitchen-lane[data-stage="ready"] { --stage: #2b825d }
+.kitchen-lane[data-stage="served"] { --stage: #8b9b92 }
+.kitchen-lane h3 { display: flex; align-items: center; gap: 8px; padding: 7px 4px; font-size: 15px; text-transform: capitalize }
+.kitchen-lane h3::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--stage) }
+.kitchen-lane h3 span { margin-left: auto; background: white; font-size: 12px; padding: 2px 8px; border-radius: 6px }
+.kitchen-lane .ios-card { min-width: 0; overflow-wrap: anywhere; border-radius: 11px }
+.kitchen-lane .ios-card > div > div { flex-wrap: wrap }
+.ticket-stages { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px }
+.kitchen-single .kitchen-lane { grid-template-columns: repeat(auto-fill,minmax(min(316px,100%),1fr)) }
+.team-grid,.permission-grid,.growth-panels,.report-list,.floor-plan,.expense-layout,.menu-manager { display: grid; gap: 15px; grid-template-columns: minmax(0,1fr) }
+.team-grid,.permission-grid { grid-template-columns: repeat(auto-fill,minmax(min(300px,100%),1fr)); gap: 12px }
+.team-card,.permission-grid label { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 14px }
+.team-card:hover,.permission-grid label:hover { border-color: #acc9b7 }
+.permission-grid { margin-top: 18px }
+.permission-grid label { flex-wrap: nowrap; cursor: pointer }
+.permission-grid label:has(:checked) { background: #f1f7f2; border-color: #c9dfd2 }
+.permission-grid input { flex: none }
+.growth-panels { grid-template-columns: repeat(auto-fit,minmax(min(390px,100%),1fr)); align-items: start }
+.growth-panels :is(form,section > div) { flex-wrap: wrap }
+.growth-panels section { min-width: 0; overflow-wrap: anywhere }
+.report-list { grid-template-columns: repeat(auto-fill,minmax(min(254px,100%),1fr)); gap: 10px }
+.report-list > div:hover { background: #f6f9f5; border-color: #adc8b6 }
+
+.floor-plan { grid-template-columns: repeat(auto-fill,minmax(min(158px,100%),1fr)); gap: 12px }
+.menu-categories { padding: 15px; background: white; border-radius: 15px; border: 1px solid var(--line) }
+.menu-categories form { max-width: 370px }
+.category-buttons { display: flex; flex-wrap: wrap; gap: 7px }
+.category-buttons > * { gap: 8px; border: 1px solid var(--line); min-width: 0; max-width: 100% }
+.category-buttons > div:not(:hover) > div button { color: #617669 }
+.category-buttons > div:hover { border-color: var(--jade) }
+@media (min-width: 1080px) {
+  .expense-layout { grid-template-columns: minmax(0,1fr) minmax(300px,30%); align-items: start }
+  .expense-layout > form { grid-column: 2; grid-row: 1; position: sticky; top: 18px }
+  .expense-layout > section { grid-column: 1; grid-row: 1 }
+}
+@media (max-width: 1366px) {
+  .section-layout { grid-template-columns: minmax(0,1fr); gap: 14px }
+  .section-nav { position: static; display: flex; flex-wrap: wrap; gap: 4px; padding: 5px }
+  .section-nav button { font-size: 12px; padding: 9px }
+  .section-pointer { display: none }
+}
+@media (max-width: 640px) {
+  .metric-strip { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .station-page .metric-strip > * { padding: 12px; border-bottom: 1px solid var(--line) }
+  .metric-strip > :last-child:nth-child(odd) { grid-column: 1 / -1 }
+  .floor-plan { grid-template-columns: repeat(auto-fit,minmax(min(132px,100%),1fr)) }
+  .kitchen-board { grid-template-columns: minmax(0, 1fr) }
+  .kitchen-filters .switch-set button { padding: 8px 9px }
+  .section-content section { padding: 14px }
+  .section-nav button { padding: 7px 8px }
+}
+
+/* Dedicated kitchen terminal */
+.station-bar.cook-bar { background: var(--pine); border: 0; color: white }
+.cook-brand,.cook-account,.cook-account span,.cook-account button { display:flex; align-items:center; gap:10px }
+.cook-brand b { border-left:1px solid #ffffff40; padding-left:14px; margin-left:5px; color:#ffcb99; text-transform:uppercase; font-size:12px; letter-spacing:.1em }
+.cook-account span { background:#ffc28d; color:#173931; border-radius:11px; width:36px; height:36px; justify-content:center }
+.cook-account { font-size:13px; margin-left:6px }
+.cook-account span { background:#d4ead9; border-radius:50%; font-size:12px; font-weight:700 }
+.cook-account button { justify-content:center; width:36px; height:40px; color:white }
+.cook-account button:hover,.cook-bar .station-tool:hover { background:#ffffff20; border-radius:9px }
+.cook-bar :is(.service-clock,.service-clock strong,.station-tool) { color:white }
+.cook-bar .station-tools { color:var(--ink) }
+.cook-bar .cook-account { color:white }
+.cook-board .kitchen-board { align-items:stretch }
+.cook-board .kitchen-board .kitchen-lane { padding:14px; background:#ebece7; border:1px solid #dde1d8; min-height:340px }
+.cook-board .kitchen-board [data-stage=ready].kitchen-lane { background:#e5efe8; border-color:#d4e4d8 }
+.cook-board .kitchen-lane h3 { padding:1px 3px 4px; font-size:17px }
+.cook-board .kitchen-lane h3 span { margin-left:0; padding:3px 9px; border-radius:10px }
+.cook-empty { display:grid; gap:10px; justify-items:center; padding:64px 10px; color:#5b7167; font-size:14px }
+.cook-ticket { display:flex; flex-direction:column; min-width:0; overflow-wrap:anywhere; background:white; border:1px solid #d5ded5; border-radius:14px; box-shadow:0 2px 4px #182c2107 }
+.cook-ticket header,.cook-meta,.cook-ticket footer,.cook-ticket button,.cook-ticket time,.cook-meta span { display:flex; align-items:center; gap:8px; flex-wrap:wrap }
+.cook-ticket header { padding:14px 16px 5px }
+.cook-ticket strong { font:700 21px var(--headline); letter-spacing:-.5px }
+.cook-ticket small { color:#5d7067; font-weight:600 }
+.cook-ticket header b { color:#85520f; background:#fff0d4; padding:4px 9px; text-transform:uppercase; font-size:11px; letter-spacing:.055em; border-radius:6px }
+.cook-ticket[data-stage=ready] header b { color:#17633f; background:#def4e6 }
+.cook-ticket time { margin-left:auto; font-size:14px; font-weight:700; gap:4px }
+.cook-ticket time[data-late=true],.cook-ticket[data-void=true] header b { color:#b22d18; background:#ffe9e3; padding:4px 7px; border-radius:6px }
+.cook-meta { color:#61746a; font-size:12px; padding:0 16px 12px; gap:6px 14px }
+.cook-meta span:last-child { margin-left:auto }
+.cook-ticket ul { flex:1; border-top:1px dashed #d4ddd5; padding:5px 14px }
+.cook-ticket li+li { border-top:1px solid #edf1ed }
+.cook-ticket li button { flex-wrap:nowrap; width:100%; text-align:left; gap:12px; padding:10px 2px; font-size:18px; font-weight:650 }
+.cook-ticket li b { min-width:40px; text-align:center; padding:5px; background:#edf3ee; color:#184839; border-radius:8px; font-size:17px }
+.cook-ticket li i { margin-left:auto; flex:none; width:22px; height:22px; border:1px solid #b9c9be; border-radius:6px; line-height:20px; text-align:center; font-style:normal }
+.cook-ticket li button[aria-pressed=true] span { text-decoration:line-through; color:#657469 }
+.cook-ticket li button[aria-pressed=true] i { background:var(--jade); color:white }
+.cook-ticket em { display:block; font-size:14px; font-style:normal; color:#914302 }
+.cook-meter { height:3px; background:#f0f3ef }
+.cook-meter div { height:100%; background:var(--jade) }
+.cook-ticket footer { padding:11px 14px }
+.cook-ticket footer button { min-height:42px; min-width:42px; justify-content:center; padding:0 11px; border:1px solid #d8e1da; border-radius:9px; font-size:13px; font-weight:650 }
+.cook-ticket footer .cook-action { flex:1 1 110px; background:var(--jade); color:white; border:0; font-size:15px }
+.cook-ticket[data-stage=ready] .cook-action { background:var(--pine) }
+.cook-ticket button:hover { filter:brightness(.94) }
+@media(max-width:1000px){ .cook-brand b,.cook-account strong { display:none } }
+@media(max-width:680px){
+ .cook-bar .cook-brand strong,.cook-account span { display:none }
+ .cook-bar .cook-brand b { display:block; padding:0; margin:0; border:0; letter-spacing:.03em }
+ .cook-bar .cook-account { margin:0 }
+ .cook-board .kitchen-board .kitchen-lane { min-height:0; padding:9px }
+ .cook-empty { padding:15px }
+ .cook-ticket footer { padding:9px; gap:5px }
+ .cook-ticket footer button { padding:0 7px }
+ .cook-ticket footer .cook-action { font-size:14px; flex-basis:97px }
+}
+@media(max-width:390px){ .cook-bar .cook-brand b { display:none } }

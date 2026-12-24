@@ -1,0 +1,96 @@
+/* A single scale drawing for setup, the room view and the POS table picker. */
+.dining-table {
+  --chair-line: #74a38c;
+  --chair: #c1dace;
+  --back: #83b79e;
+  --top: #e6f3ea;
+  --state: #217344;
+  position: relative;
+  width: min(100%, 160px);
+  margin-inline: auto;
+  container-type: inline-size;
+  color: #164333;
+}
+.dining-table[data-busy=true] {
+  --chair-line: #ce915c;
+  --chair: #f7cd9c;
+  --back: #e8a165;
+  --top: #fff0d9;
+  --state: #994819;
+  color: #6e3212;
+}
+.dining-table > svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 2px 2px #2334220e) }
+.dining-table > div { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); line-height: 1.25; text-align: center }
+.dining-table strong,.dining-table span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.dining-table strong { font: 750 clamp(12px,11cqw,21px)/1.35 var(--headline,sans-serif); letter-spacing: -.4px }
+.dining-table span { margin-top: 2px; color: var(--state); text-transform: capitalize; font-size: clamp(8px,7cqw,13px); font-weight: 600 }
+.floor-page { display: grid; gap: 18px; grid-template-columns: minmax(0,1fr); color: var(--pine) }
+.floor-tools,.floor-tools nav,.floor-key,.floor-key span,.floor-room header,.floor-room header button,.room-tables figcaption,
+.room-tables figcaption span,.floor-notice,.floor-dialog header,.seat-options,.seat-options > div { display: flex; align-items: center; gap: 8px }
+.floor-tools,.floor-dialog header,.floor-notice { justify-content: space-between }
+.floor-tools { flex-wrap: wrap }
+.floor-tools nav { overflow: auto; scrollbar-width: thin; max-width: 100%; padding: 1px }
+.floor-tools button { flex: none; padding: 8px 15px; border-radius: 30px; border: 1px solid var(--line); background: white; font-size: 13px; font-weight: 550 }
+.floor-tools button:is(:hover,[aria-pressed=true]) { color: white; background: var(--pine); border-color: var(--pine) }
+.floor-key { gap: 18px; font-size: 12px; color: var(--muted) }
+.floor-key span:before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #369662 }
+.floor-key span + span:before { background: #e38e44 }
+.floor-room,.floor-empty { background: #fff; border-radius: 17px; border: 1px solid var(--line); overflow: hidden; box-shadow: var(--lift) }
+.floor-room header { background: white; padding: 12px 20px; border-bottom: 1px solid #e8ede8; flex-wrap: wrap }
+.floor-room h3 { font: 700 16px var(--headline); overflow-wrap: anywhere }
+.floor-room header span { color: var(--muted); font-size: 12px; margin-left: 4px }
+.floor-room header button { margin-left: auto; color: var(--jade); font-weight: 600; font-size: 12px; padding: 7px 9px; border-radius: 8px }
+.floor-room header button:hover,.floor-dialog header button:hover { background: var(--soft) }
+.floor-room > p,.floor-empty { padding: 36px; color: var(--muted); font-size: 14px; text-align: center }
+.floor-empty { display: grid; justify-items: center; gap: 12px }
+.room-tables,.floor-preview {
+  background-color: #fbfcf9;
+  background-image: radial-gradient(#62816c20 .95px,transparent 1px);
+  background-size: 13px 13px;
+}
+.room-tables { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(177px,100%), 1fr)); gap: 16px 6px; padding: 19px 12px }
+.room-tables figure { min-width: 0 }
+.room-tables figcaption { justify-content: center; margin-top: 5px; color: var(--muted); font-size: 12px; gap: 7px }
+.room-tables figcaption strong { color: var(--ink); white-space: nowrap; text-overflow: ellipsis; overflow: hidden; font-size: 13px; font-weight: 650; max-width: 50% }
+.room-tables figcaption span { white-space: nowrap; gap: 3px }
+.room-tables figcaption button,.floor-notice button,.floor-dialog header button { display: grid; place-items: center; border-radius: 8px; width: 28px; height: 28px; flex: none }
+.room-tables figcaption button { color: #718379 }
+.room-tables figcaption button:hover { color: #b13122; background: #ffe5dd }
+.floor-notice { background: #e6f4ea; color: #175946; padding: 7px 12px; font-size: 13px; border-radius: 10px; overflow-wrap: anywhere }
+.floor-notice[role=alert] { background: #ffebe1; color: #a13817 }
+.floor-dialog { margin: auto; width: min(460px, 94vw); max-height: 94dvh; border-radius: 21px; color: var(--pine); background: white; box-shadow: 0 20px 80px #0b2f2a40 }
+.floor-dialog::backdrop { background: #0c282384; backdrop-filter: blur(3px) }
+.floor-dialog form { display: grid; grid-template-columns: minmax(0,1fr); gap: 17px; padding: 24px }
+.floor-dialog header { align-items: start }
+.floor-dialog h3,.floor-empty h3 { font: 500 27px/1.14 var(--serif); letter-spacing: -.7px; color: var(--pine) }
+.floor-dialog header p { margin-top: 6px; color: var(--muted); font-size: 13px }
+.floor-dialog header button { border: 1px solid var(--line); width: 32px; height: 32px }
+.floor-preview { background-color: #f1f6ef; border: 1px solid var(--line); padding: 12px; text-align: center; border-radius: 13px; font-weight: 550; font-size: 13px; overflow-wrap: anywhere }
+.floor-preview > .dining-table { width: min(100%,180px) }
+.floor-preview > svg { margin: 25px auto }
+.preview-layout { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; border: 2px solid #99b9a8; padding: 9px; margin: 9px auto; max-width: 327px; border-radius: 7px }
+.preview-layout .dining-table span { display: none }
+.floor-dialog label > span,.floor-dialog legend { margin-bottom: 6px; font-size: 13px; color: var(--ink); font-weight: 600 }
+.floor-dialog :is(select,input) { display: block; width: 100%; height: 42px; border: 1px solid var(--line); padding-inline: 11px; background: #fcfdfb; outline-color: var(--jade) }
+.table-fields { display: grid; grid-template-columns: minmax(0,1.5fr) minmax(0,1fr); gap: 14px }
+.floor-dialog legend span { color: var(--muted); font-weight: 400; font-size: 12px; margin-left: 5px }
+.seat-options { flex-wrap: wrap; gap: 6px }
+.seat-options > button,.seat-options > div { border: 1px solid var(--line); border-radius: 9px; font-size: 14px; height: 40px; font-weight: 600; flex: 1 0 31px }
+.seat-options > button:hover,.seat-options > button[aria-pressed=true] { color: var(--jade); border-color: var(--jade); background: var(--soft) }
+.seat-options > div { gap: 0; flex: 1.8 0 114px }
+.seat-options div button { height: 100%; min-width: 34px; display: grid; place-items: center }
+.seat-options div button:hover { color: var(--clay) }
+.station-page .seat-options input[type=number] { appearance: textfield; background: white; text-align: center; font-size: 15px; padding: 0; height: 34px; border: 0 }
+.seat-options input::-webkit-inner-spin-button,.seat-options input::-webkit-outer-spin-button { appearance: none }
+.floor-dialog footer { padding-top: 15px; border-top: 1px solid var(--line); justify-content: flex-end }
+.floor-page button:disabled { opacity: .48; cursor: not-allowed }
+@media (max-width: 640px) {
+  .floor-room header { padding: 10px 12px; gap: 6px }
+  .floor-room header > svg { display: none }
+  .floor-room header span { font-size: 11px }
+  .room-tables { grid-template-columns: repeat(2,minmax(0,1fr)); padding: 15px 6px }
+  .room-tables figcaption { flex-wrap: wrap; gap: 0 4px }
+  .room-tables figcaption strong { max-width: 100%; width: 100%; text-align: center }
+  .floor-dialog form { padding: 17px; gap: 13px }
+  .seat-options > div { flex-basis: 100% }
+}

@@ -1,0 +1,145 @@
+/* Inventory uses the full counter width and switches navigation at the page width. */
+.stock-page { container: inventory / inline-size; color: var(--ink) }
+.stock-page > * + * { margin-top: 15px }
+.stock-page :is(.page-actions,.stock-nav) button { gap: 8px }
+.stock-page .stock-shift[aria-pressed=true] { color: var(--jade); border-color: var(--jade); background: var(--soft) }
+.stock-shift span { display: flex; gap: 5px; align-items: center; background: #efeee9; padding: 3px 7px; border-radius: 6px; font-size: 11px; color: var(--muted) }
+.stock-shift span[data-open=true] { background: #e2f4e6; color: #256443 }
+.stock-shift span::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor }
+.stock-nav { display: flex; gap: clamp(12px,2.2cqw,36px); border-bottom: 1px solid #d3dcd3; margin-bottom: 21px }
+.stock-nav button,.stock-nav summary,.stock-panel header button { display: flex; gap: 7px; align-items: center; font-size: 13px; color: #58675f; font-weight: 550; white-space: nowrap }
+.stock-nav button,.stock-nav summary { padding: 10px 3px 14px; cursor: pointer; position: relative }
+.stock-nav > button::after,.stock-nav summary::after { content: ''; position: absolute; bottom: -1px; inset-inline: 0; border-radius: 4px; height: 3px }
+.stock-nav :is(button:hover,button[aria-pressed=true],details[data-active=true] summary,summary:hover) { color: var(--jade); font-weight: 650 }
+.stock-nav button[aria-pressed=true]::after,.stock-nav [data-active=true] summary::after { background: var(--jade) }
+.stock-nav details { position: relative; margin-left: auto; z-index: 5 }
+.stock-nav summary::-webkit-details-marker { display: none }
+.stock-nav details > div { position: absolute; right: 0; top: 100%; min-width: 195px; padding: 6px; border: 1px solid var(--line); background: white; border-radius: 12px; box-shadow: 0 10px 30px #14392d21 }
+.stock-nav details button { width: 100%; padding: 11px; border-radius: 8px }
+.stock-nav details button:is(:hover,[aria-pressed=true]) { background: var(--soft) }
+.stock-nav select { display: none }
+.stock-overview,.stock-overview-row,.stock-metrics,.stock-alerts { display: grid; gap: 18px; grid-template-columns: minmax(0,1fr) }
+.stock-overview-row { grid-template-columns: minmax(0,1.95fr) minmax(269px,1fr) }
+.stock-metrics { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 14px }
+.stock-metrics button,.stock-start,.stock-panel { border: 1px solid var(--line); background: white; border-radius: 16px; box-shadow: var(--lift) }
+.stock-metrics button { display: flex; flex-direction: column; padding: 15px 18px 17px; text-align: left; gap: 5px }
+.stock-metrics button:first-child { background: var(--pine); color: white; border-color: var(--pine) }
+.stock-metrics button:hover { border-color: #77a18e; box-shadow: 0 4px 14px #1d423310 }
+.stock-metrics span { display: flex; align-items: center; justify-content: space-between; gap: 3px; width: 100%; font-size: 13px; color: #526058; font-weight: 550 }
+.stock-metrics strong { font: 700 clamp(21px,2.35cqw,31px)/1.35 var(--headline); letter-spacing: -.9px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums }
+.stock-metrics small { margin-top: auto; color: var(--muted); font-size: 12px }
+.stock-metrics button:first-child :is(span,small) { color: #d8e7de }
+.stock-page i:has(svg) { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; color: var(--jade); background: var(--soft); flex: none }
+.stock-metrics button:first-child i { color: #fec68e; background: #ffffff17 }
+.stock-metrics button:nth-child(2) i,.stock-actions button:nth-of-type(2) i { color: #a36110; background: #fff0d6 }
+.stock-metrics button:nth-child(4) i,.stock-actions button:nth-of-type(4) i { color: #495d8e; background: #e9eef9 }
+.stock-actions button:nth-of-type(3) i { color: #b44e34; background: #fdeae1 }
+.stock-panel { padding: 20px 22px; min-width: 0 }
+.stock-panel h3,.stock-actions button,.stock-panel header,.stock-guide button,.stock-empty,.stock-clear,.stock-alerts button { display: flex; align-items: center; gap: 11px }
+.stock-panel h3 { font: 700 16px/1.4 var(--headline); letter-spacing: -.35px }
+.stock-panel header { flex-wrap: wrap; justify-content: space-between; margin-bottom: 16px }
+.stock-panel header button { color: var(--jade); font-weight: 600; font-size: 12px; padding-block: 4px }
+.stock-panel header button:hover { text-decoration: underline }
+.stock-panel h3 small,.stock-nav small { padding: 2px 7px; color: var(--jade); border-radius: 6px; background: var(--soft); font-size: 12px }
+.stock-actions { display: grid; grid-template-rows: auto repeat(4,minmax(53px,1fr)); padding-bottom: 10px }
+.stock-actions h3 { margin-bottom: 9px }
+.stock-actions button,.stock-guide button { font-size: 13px; font-weight: 550; text-align: left }
+.stock-actions button + button { border-top: 1px solid #e9ede8 }
+.stock-actions button > svg,.stock-guide button > svg { margin-left: auto; flex: none; color: #698076; transition: transform .16s }
+.stock-actions button:hover,.stock-guide button:hover { color: var(--jade) }
+.stock-actions button:hover > svg,.stock-guide button:hover > svg { color: var(--jade); transform: translateX(3px) }
+.stock-start { display: grid; grid-template-columns: 1.15fr 1fr; gap: 10px; align-items: center; padding: 22px clamp(21px,2.6cqw,36px); background: #fff8e9; border-color: #e9dcc2 }
+.stock-start h3 { font: 500 clamp(25px,2.65cqw,34px)/1.15 var(--serif); letter-spacing: -.8px; color: var(--pine) }
+.stock-start p { margin-top: 8px; font-size: 13px; color: #69654f; line-height: 1.55; max-width: 295px }
+.stock-guide { margin-top: 17px; max-width: 284px }
+.stock-guide button { width: 100%; min-height: 43px; color: #283d32 }
+.stock-guide button + button { border-top: 1px solid #eae1cb }
+.stock-guide button span { background: #f4e3c6; border-radius: 50%; flex: none; width: 24px; height: 24px; font-size: 12px; color: #7f4e22; display: grid; place-items: center; font-weight: 650 }
+.pantry-crate { width: 100%; max-width: 305px; justify-self: center }
+.stock-empty { justify-content: center; padding: 20px 0; gap: 15px; border-top: 1px solid #eef0eb; font-size: 14px }
+.stock-empty i:has(svg) { width: 45px; height: 45px; border-radius: 14px }
+.stock-empty p { color: var(--muted); margin-top: 3px; font-size: 13px }
+.stock-categories,.stock-alerts,.stock-scroll { max-height: 306px; overflow: auto; scrollbar-width: thin }
+.stock-categories { max-height: 220px }
+.stock-categories > div { display: grid; grid-template-columns: 1fr auto; gap: 7px; align-items: center; font-size: 13px; padding-block: 8px }
+.stock-categories small { font-size: 12px; margin-left: 4px; color: var(--muted) }
+.stock-categories > div > div { grid-column: 1/-1; height: 8px; border-radius: 5px; background: #ecf1eb; overflow: hidden }
+.stock-categories > div > div > div { height: 100%; border-radius: inherit }
+.stock-alerts { grid-template-columns: repeat(auto-fill,minmax(min(280px,100%),1fr)); gap: 10px }
+.stock-alerts button { padding: 11px; border: 1px solid var(--line); background: var(--paper); border-radius: 10px; font-size: 13px; text-align: left; font-weight: 600; overflow-wrap: anywhere }
+.stock-alerts [data-level=critical] { background: #fff2ec; border-color: #f6d7cb; color: #9c4021 }
+.stock-alerts [data-level=warning] { background: #fff9e8; border-color: #eae0c5; color: #8f5710 }
+.stock-alerts button:hover { border-color: currentColor }
+.stock-alerts small { display: block; font-size: 12px; color: #5b615c; margin-top: 4px; font-weight: 400 }
+.stock-alerts svg { flex: none }
+.stock-alerts em { margin-left: auto; font-size: 11px; font-weight: 600; font-style: normal; text-transform: capitalize }
+.stock-clear { font-size: 13px; color: var(--jade) }
+.stock-panel footer { justify-content: flex-end; margin-top: 16px }
+.stock-panel footer > div { width: min(240px,100%) }
+.stock-scroll table { text-align: left; width: 100%; white-space: nowrap; font-variant-numeric: tabular-nums }
+.stock-scroll :is(th,td) { padding-inline: 14px }
+.stock-scroll th { position: sticky; top: 0 }
+.stock-scroll strong { color: var(--jade) }
+.stock-scroll strong[data-negative=true] { color: var(--clay) }
+
+/* Shared toolbars, forms and lists inside the individual work areas. */
+.stock-content > *,.stock-content .grid > * { min-width: 0 }
+.stock-content:not([data-view=dashboard]) > div > :is(.app-card,.ios-card,.border.bg-white,form) { border-color: var(--line); border-radius: 15px; box-shadow: var(--lift) }
+.stock-content:not([data-view=dashboard]) :is(h3,h2):not(.text-base) { text-transform: none; font: 700 16px var(--headline); letter-spacing: -.3px; color: var(--pine) }
+.stock-content :is(.app-card,.ios-card) > div.border-b { padding: 17px 20px; border-color: var(--line); flex-wrap: wrap; gap: 10px }
+.stock-content :is(.app-primary,.app-secondary) { min-height: 37px; border-radius: 9px; font-size: 13px; font-weight: 600 }
+.stock-content :is(.app-card,.ios-card) table { white-space: nowrap; font-size: 13px; font-variant-numeric: tabular-nums }
+.stock-content :is(.app-card,.ios-card) td { white-space: normal; min-width: 70px }
+.stock-content :is(.app-card,.ios-card) :is(td,th):first-child { padding-left: 20px }
+.stock-content :is(.app-card,.ios-card) :is(td,th):last-child { padding-right: 20px }
+.stock-content form :is(input:not([type=checkbox],[type=radio]),select) { min-height: 39px }
+.stock-content form label > span:first-child { font-size: 12px; color: #47584e }
+.stock-content form { min-width: 0 }
+.stock-content[data-view=operations] form { border-radius: 15px; box-shadow: var(--lift); border-color: var(--line) }
+.stock-content[data-view=operations] form.ring-2 { border-color: var(--jade); box-shadow: 0 0 0 3px #24655127 }
+@container inventory (max-width: 970px) {
+  .stock-nav { gap: 11px }
+  .stock-nav > button > svg { display: none }
+  .stock-metrics { gap: 10px }
+  .stock-metrics button { padding: 13px }
+  .stock-panel { padding: 16px }
+  .stock-start { grid-template-columns: minmax(215px,1.25fr) 1fr; padding: 18px }
+  .stock-page .page-actions button { font-size: 12px }
+}
+@container inventory (max-width: 705px) {
+  .stock-nav { border: none; margin-bottom: 15px }
+  .stock-nav > button,.stock-nav details { display: none }
+  .stock-nav select { display: block; width: 100%; background: white; font-weight: 650; padding: 12px; border: 1px solid var(--line) }
+}
+@container inventory (max-width: 790px) {
+  .stock-overview-row { grid-template-columns: minmax(0,1fr) }
+  .stock-overview,.stock-overview-row { gap: 13px }
+  .stock-metrics { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .stock-start { grid-template-columns: minmax(215px,1.15fr) 1fr }
+  .stock-actions { grid-template-columns: 1fr 1fr; grid-template-rows: auto 50px 50px; column-gap: 20px }
+  .stock-actions h3 { grid-column: 1/-1 }
+  .stock-actions button:nth-of-type(2) { border-top: 0 }
+}
+@container inventory (max-width: 530px) {
+  .stock-page .page-heading,.stock-page .page-actions { gap: 8px }
+  .stock-page .page-actions { flex: 1 1 100% }
+  .stock-page .page-actions button { flex: auto; padding: 9px; gap: 5px }
+  .stock-page .page-actions .stock-shift { flex-basis: 100%; justify-content: start }
+  .stock-shift span { margin-left: auto }
+  .stock-metrics span { font-size: 12px }
+  .stock-metrics small { font-size: 11px }
+  .stock-metrics button { gap: 7px }
+  .stock-metrics button i:has(svg) { width: 26px; height: 26px; border-radius: 8px }
+  .stock-metrics i svg { width: 16px }
+  .stock-start { position: relative; display: block }
+  .stock-start h3,.stock-start p { max-width: 65% }
+  .pantry-crate { position: absolute; width: 33%; right: 8px; top: 18px }
+  .stock-guide { max-width: none }
+  .stock-actions { grid-template-columns: minmax(0,1fr); grid-template-rows: auto repeat(4,50px) }
+  .stock-actions button:nth-of-type(2) { border-top: 1px solid #e9ede8 }
+  .stock-panel h3 { font-size: 15px }
+  .stock-panel header { gap: 6px }
+  .stock-content :is(.app-card,.ios-card) > div.border-b { padding: 14px }
+  .stock-content :is(.app-card,.ios-card) > div.border-b > div { min-width: 0; flex-wrap: wrap }
+  .stock-content .grid { grid-template-columns: minmax(0,1fr) }
+}

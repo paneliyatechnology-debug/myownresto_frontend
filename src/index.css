@@ -1,0 +1,357 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --rasoi-canvas: #f5f5ef;
+  --rasoi-surface: #ffffff;
+  --rasoi-surface-subtle: #eef0ea;
+  --rasoi-lavender: #e9f0ea;
+  --rasoi-lavender-soft: #e9f0ea;
+  --rasoi-border: #dbe1d9;
+  --rasoi-border-strong: #c5d0c7;
+  --rasoi-ink: #17211d;
+  --rasoi-ink-muted: #526158;
+  --rasoi-muted: #718078;
+  --rasoi-accent: #27614e;
+  --rasoi-accent-hover: #183d35;
+  --rasoi-accent-soft: #e9f0ea;
+  --rasoi-success: #27614e;
+  --rasoi-warning: #b85332;
+  --rasoi-danger: #a54428;
+  --rasoi-info: #27614e;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background: var(--rasoi-canvas);
+    color: var(--rasoi-ink);
+    -webkit-tap-highlight-color: transparent;
+    @apply font-sans antialiased;
+  }
+
+  button,
+  a,
+  [role="button"] {
+    transition-property: transform, background-color, border-color, color, box-shadow, opacity;
+    transition-duration: 170ms;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  button:not(:disabled):active,
+  [role="button"]:active {
+    transform: scale(0.975);
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    @apply outline-none ring-2 ring-[#0066CC]/30 ring-offset-1;
+  }
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.ios-card {
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.04), 0 1px 2px rgba(16, 24, 40, 0.02);
+  transition: box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Smooth thin scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(142, 142, 147, 0.35);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(99, 99, 102, 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  button,
+  a,
+  [role="button"],
+  .ios-card {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+.glass-surface {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.violet-gradient-btn {
+  background: var(--rasoi-accent);
+  box-shadow: 0 1px 2px rgba(29, 99, 237, 0.25);
+}
+
+.violet-gradient-btn:hover {
+  background: var(--rasoi-accent-hover);
+  box-shadow: 0 4px 12px -2px rgba(29, 99, 237, 0.35);
+}
+
+@layer components {
+  .app-card { @apply rounded-xl border border-[#dbe1d9] bg-white shadow-[0_1px_2px_rgba(23,33,29,0.03)]; }
+  .app-control { @apply rounded-lg border border-[#dbe1d9] bg-white px-3 py-2 text-[13px] text-[#17211d] transition focus:border-[#27614e] focus:ring-[#27614e]/20; }
+  .app-primary { @apply inline-flex items-center justify-center gap-2 rounded-lg bg-[#27614e] px-3.5 py-2 text-[13px] font-medium text-white transition hover:bg-[#183d35] disabled:pointer-events-none disabled:opacity-45; }
+  .app-secondary { @apply inline-flex items-center justify-center gap-2 rounded-lg border border-[#dbe1d9] bg-white px-3.5 py-2 text-[13px] font-medium text-[#17211d] transition hover:bg-[#f5f5ef] hover:border-[#c5d0c7]; }
+}
+
+/* Modern classic POS theme.  These aliases intentionally recolour existing
+   utility-driven screens so every operational module shares the same shell. */
+.bg-\[\#F9FAFB\], .bg-slate-50 { background-color: #f5f5ef !important; }
+.bg-\[\#F3F4F6\], .bg-slate-100 { background-color: #eef0ea !important; }
+.bg-\[\#E8F1FF\], .bg-\[\#EEF4FF\], .bg-blue-50 { background-color: #e9f0ea !important; }
+.bg-\[\#1D63ED\], .bg-\[\#0066CC\], .bg-blue-600 { background-color: #27614e !important; }
+.hover\:bg-\[\#1550C8\]:hover, .hover\:bg-\[\#0052A3\]:hover, .hover\:bg-blue-700:hover { background-color: #183d35 !important; }
+.text-\[\#1D63ED\], .text-\[\#0066CC\], .text-blue-700 { color: #27614e !important; }
+.border-\[\#ECEEF2\], .border-\[\#E5E7EB\], .border-slate-200 { border-color: #dbe1d9 !important; }
+.border-\[\#DCE8FF\] { border-color: #cfe0d2 !important; }
+.text-\[\#111827\], .text-slate-900 { color: #17211d !important; }
+.text-\[\#4B5563\], .text-\[\#6B7280\], .text-slate-500 { color: #68756d !important; }
+
+.login-page { background: #f5f5ef; }
+.login-hero { background: #183d35; isolation: isolate; }
+.login-hero::before { content: ''; position: absolute; z-index: -1; width: 34rem; height: 34rem; border-radius: 999px; top: -12rem; right: -11rem; background: radial-gradient(circle, rgba(216,120,78,.32), transparent 66%); }
+.login-hero::after { content: ''; position: absolute; z-index: -1; width: 36rem; height: 36rem; border: 1px solid rgba(255,255,255,.08); border-radius: 999px; right: -15rem; bottom: -20rem; box-shadow: 0 0 0 46px rgba(255,255,255,.025), 0 0 0 92px rgba(255,255,255,.018); }
+.login-panel { background: linear-gradient(145deg, #f9faf6 0%, #f1f2eb 100%); }
+.login-card { background: rgba(255,255,255,.92); border-color: #dbe1d9; box-shadow: 0 20px 50px rgba(31,52,43,.10), 0 2px 4px rgba(31,52,43,.04); }
+.login-input { border-color: #d3ddd4; background: #fbfcf9; color: #17211d; transition: border-color .18s ease, box-shadow .18s ease, background .18s ease; }
+.login-input:focus { border-color: #27614e; background: white; box-shadow: 0 0 0 4px rgba(39,97,78,.10); }
+.login-submit { background: #27614e; box-shadow: 0 8px 15px rgba(39,97,78,.18); transition: transform .18s ease, background .18s ease, box-shadow .18s ease; }
+.login-submit:hover { background: #183d35; box-shadow: 0 10px 20px rgba(24,61,53,.22); }
+
+@media (max-width: 1023px) { .login-hero { display: none; } }
+
+@layer utilities {
+  /* Retain the legacy public theme without overriding staff status colours. */
+  :where(#root > :not(.workspace)) :is(.bg-orange-50, .bg-amber-50, .bg-yellow-50, .bg-lime-50) { background-color: #f3f4f6 !important; }
+  :where(#root > :not(.workspace)) :is(.bg-orange-100, .bg-amber-100, .bg-yellow-100, .bg-lime-100) { background-color: #e5e7eb !important; }
+  :where(#root > :not(.workspace)) :is(.bg-emerald-50, .bg-green-50, .bg-teal-50, .bg-cyan-50, .bg-sky-50, .bg-indigo-50, .bg-violet-50, .bg-purple-50, .bg-blue-50) { background-color: #eef4ff !important; }
+  :where(#root > :not(.workspace)) :is(.bg-emerald-100, .bg-green-100, .bg-teal-100, .bg-cyan-100, .bg-sky-100, .bg-indigo-100, .bg-violet-100, .bg-purple-100, .bg-blue-100) { background-color: #e0ecff !important; }
+  :where(#root > :not(.workspace)) :is(.bg-red-50, .bg-rose-50, .bg-pink-50, .bg-fuchsia-50) { background-color: #f3f4f6 !important; }
+  :where(#root > :not(.workspace)) :is(.bg-red-100, .bg-rose-100, .bg-pink-100, .bg-fuchsia-100) { background-color: #e5e7eb !important; }
+
+  :where(#root > :not(.workspace)) :is(.bg-orange-500, .bg-orange-600, .bg-orange-700,
+  .bg-emerald-500, .bg-emerald-600, .bg-emerald-700,
+  .bg-green-500, .bg-green-600, .bg-green-700,
+  .bg-indigo-500, .bg-indigo-600, .bg-indigo-700,
+  .bg-violet-500, .bg-violet-600, .bg-violet-700,
+  .bg-purple-500, .bg-purple-600, .bg-purple-700,
+  .bg-teal-500, .bg-teal-600, .bg-cyan-600, .bg-sky-600) { background-color: #1d63ed !important; }
+
+  :where(#root > :not(.workspace)) :is(.bg-amber-500, .bg-amber-600, .bg-yellow-500, .bg-yellow-600) { background-color: #4b5563 !important; }
+  :where(#root > :not(.workspace)) :is(.bg-red-500, .bg-red-600, .bg-red-700, .bg-rose-500, .bg-rose-600, .bg-rose-700) { background-color: #111827 !important; }
+
+  :where(#root > :not(.workspace)) :is(.hover\:bg-orange-100:hover, .hover\:bg-emerald-100:hover, .hover\:bg-green-100:hover, .hover\:bg-indigo-100:hover, .hover\:bg-purple-100:hover) { background-color: #e0ecff !important; }
+  :where(#root > :not(.workspace)) :is(.hover\:bg-orange-700:hover, .hover\:bg-emerald-700:hover, .hover\:bg-green-700:hover, .hover\:bg-indigo-700:hover, .hover\:bg-purple-700:hover) { background-color: #1550c8 !important; }
+  :where(#root > :not(.workspace)) :is(.hover\:bg-red-700:hover, .hover\:bg-rose-700:hover) { background-color: #1f2937 !important; }
+
+  :where(#root > :not(.workspace)) :is(.border-orange-200, .border-orange-300, .border-orange-500,
+  .border-emerald-200, .border-emerald-300, .border-green-200, .border-green-300,
+  .border-indigo-200, .border-violet-200, .border-purple-200, .border-teal-200, .border-cyan-200) { border-color: #c7d9fd !important; }
+  :where(#root > :not(.workspace)) :is(.border-amber-200, .border-amber-300, .border-yellow-200, .border-red-200, .border-red-300, .border-rose-200) { border-color: #d1d5db !important; }
+
+  :where(#root > :not(.workspace)) :is(.focus\:border-orange-500:focus) { border-color: #1d63ed !important; }
+  :where(#root > :not(.workspace)) :is(.focus\:ring-orange-500\/20:focus) { --tw-ring-color: rgb(29 99 237 / 0.2) !important; }
+
+  :where(#root > :not(.workspace)) :is(.text-orange-300, .text-orange-600, .text-orange-700, .text-orange-800, .text-orange-900,
+  .text-emerald-600, .text-emerald-700, .text-emerald-800,
+  .text-green-600, .text-green-700, .text-green-800,
+  .text-indigo-600, .text-indigo-700, .text-violet-600, .text-violet-700,
+  .text-purple-600, .text-purple-700, .text-teal-600, .text-teal-700, .text-cyan-700, .text-sky-700) { color: #1d63ed !important; }
+  :where(#root > :not(.workspace)) :is(.text-amber-600, .text-amber-700, .text-amber-800, .text-yellow-700, .text-yellow-800) { color: #374151 !important; }
+  :where(#root > :not(.workspace)) :is(.text-red-600, .text-red-700, .text-red-800, .text-rose-600, .text-rose-700, .text-rose-800) { color: #111827 !important; }
+
+  :where(#root > :not(.workspace)) :is(.shadow-orange-600\/20) { --tw-shadow-color: rgb(29 99 237 / 0.2) !important; }
+}
+
+/* Subtle clean scrollbar for POS rails & ticket lines */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(17, 24, 39, 0.18);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(17, 24, 39, 0.32);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Shared viewport resilience: management pages, public ordering and POS all
+   remain usable without sideways document scrolling on narrow screens. */
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+img,
+svg,
+canvas {
+  max-width: 100%;
+}
+
+input,
+select,
+textarea,
+button {
+  max-width: 100%;
+}
+
+@media (max-width: 639px) {
+  .login-mode-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .grid.grid-cols-2,
+  .grid.grid-cols-3,
+  .grid.grid-cols-4,
+  .grid.grid-cols-5 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  table {
+    min-width: 620px;
+  }
+
+  .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+
+}
+
+/* Thermal receipt printing: the browser print dialog must receive only the
+   invoice, never the POS workspace or modal controls behind it. */
+.qr-print-sheet { display: none; }
+
+@media print {
+  @page {
+    margin: 0;
+  }
+
+  html,
+  body {
+    width: auto !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .receipt-print,
+  .receipt-print *,
+  .report-print,
+  .report-print * {
+    visibility: visible !important;
+  }
+
+  .report-print {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    width: 100% !important;
+    padding: 16px !important;
+    background: #fff !important;
+  }
+
+  .receipt-print {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow-x: hidden !important;
+    word-break: break-word !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #fff !important;
+    color: #000 !important;
+    box-shadow: none !important;
+    font-variant-numeric: tabular-nums !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .receipt-print * {
+    color: #000 !important;
+    border-color: #000 !important;
+    box-shadow: none !important;
+  }
+
+  .receipt-print .receipt-badge {
+    background: #000 !important;
+    color: #fff !important;
+  }
+
+  body.qr-sheet-print .qr-print-sheet,
+  body.qr-sheet-print .qr-print-sheet * {
+    visibility: visible !important;
+  }
+
+  body.qr-sheet-print .qr-print-sheet {
+    display: grid !important;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12mm;
+    padding: 12mm;
+    box-sizing: border-box;
+    color: #000;
+  }
+
+  body.qr-sheet-print .qr-print-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    text-align: center;
+    break-inside: avoid;
+  }
+}

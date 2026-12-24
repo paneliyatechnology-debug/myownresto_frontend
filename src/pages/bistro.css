@@ -1,0 +1,216 @@
+.bistro .site-bar {height:72px}
+.bistro .site-actions button,.bistro .hero-links>*,.bistro .join-band button,.bistro .tour-layout button {border-radius:32px}
+.bistro .shop-scene img {width:100%;height:auto;mix-blend-mode:multiply;border-radius:26px}
+.bistro .shop-scene {isolation:auto}
+.bistro .venue-strip ul {min-height:80px}
+.bistro .hero-layout {grid-template-columns:45% 53%}
+.bistro .hero-layout h1 {font-size:clamp(45px,5.3vw,74px);margin-block:.28em .35em}
+.bistro .hero-layout p {max-width:445px}
+.bistro .section-label {letter-spacing:.15em}
+.bistro #demo {background:#fbf3df}
+.tour-stage {display:grid;grid-template-columns:26% minmax(0,1fr);align-items:center;gap:4%;margin-top:42px}
+.tour-stage .demo-switch {width:100%;display:grid;grid-template-columns:1fr;margin:0;gap:8px;background:none;padding:0;border:none}
+.tour-stage .demo-switch button {text-align:left;justify-content:start;padding:16px;gap:14px;font-size:17px}
+.demo-switch small {display:block;font-size:13px;font-weight:450;opacity:.85;margin-top:4px}
+.tour-stage button svg {flex:none;width:26px;height:26px}
+.tour-stage button[aria-pressed=true] svg {color:#ffbf8d}
+.tour-stage .tab-highlight {border-radius:16px}
+.bistro .demo-frame {width:100%;padding:0 10px 10px;border-radius:20px;box-shadow:0 12px 0 #dcd6be,0 25px 42px #6944241a}
+.screen-bar {display:flex;align-items:center;justify-content:space-between;color:#fff9ea;font-size:12px;padding:11px 9px;letter-spacing:.04em}
+.screen-bar span {color:#ffbb80;letter-spacing:1px;font-size:10px}
+.bistro .demo-frame .overflow-hidden>div {background:#f6f6ed;padding:14px}
+.bistro .demo-frame .border-slate-200 {border-color:#d7dfd5}
+.bistro #walkthrough {background:#103a30}
+.bistro .tour-layout {grid-template-columns:42% 52%}
+.order-track {display:flex;margin:30px 0 22px;align-items:center;gap:clamp(11px,2vw,32px)}
+.order-track li {display:grid;place-items:center;width:39px;height:39px;position:relative;color:#c4d5cb;border:1px solid #ffffff50;border-radius:100%;transition:background .4s}
+.order-track li+li:before {content:"";position:absolute;right:100%;width:clamp(11px,2vw,32px);border-top:1px dashed #fffc}
+.order-track .passed {color:#123d32;background:#ffbc87;border-color:#ffbc87}
+.order-track [aria-current] {box-shadow:0 0 0 5px #ffbc872b}
+.bistro .ticket-holder {position:relative;isolation:isolate;background:repeating-conic-gradient(#fff1c81c 0 25%,transparent 0 50%) center/42px 42px;border-radius:50% 50% 30px 30px;padding-block:54px}
+.pizza-art,.ticket-holder img {position:absolute;filter:drop-shadow(0 9px 12px #10282244)}
+.pizza-art {width:39%;top:-2%;left:-3%;z-index:-1}
+.ticket-holder img {width:39%;right:-5%;bottom:0;z-index:1;pointer-events:none}
+.bistro .tour-ticket {transform:rotate(-3deg);max-width:min(65%,350px);padding:24px 24px 40px}
+.bistro .tour-ticket p {gap:9px}
+.bistro .ticket-holder .ticket-lines+p {padding-right:12%}
+.bistro .step-grid article {position:relative;overflow:hidden;border-radius:26px;padding:25px}
+.bistro .step-grid img {transition:transform .5s}
+.bistro .step-grid article:hover img {transform:scale(1.06)}
+.bistro #modules {background:#eaf1e5}
+.bistro .app-list {gap:12px}
+.bistro .app-list article {background:#fffdf6;border:1px solid #113d3217;padding:18px;border-radius:16px;transition:box-shadow .25s}
+.bistro .app-list article:hover {box-shadow:0 6px 18px #10372e14}
+.bistro .app-list svg {color:var(--rust)}
+.bistro #pricing {background:#fff8ea}
+.bistro .plan-grid {gap:18px}
+.bistro .plan-picker .tier {padding:24px;border-radius:20px;box-shadow:0 8px 24px #59331b09}
+.bistro .tier .store-art {width:calc(100% + 48px);max-width:none;height:140px;margin:-24px -24px 20px;background:#dfeee0;padding-top:10px}
+.bistro .tier-pro .store-art {background:#ffbf89}
+.bistro .tier-enterprise .store-art {background:#ffe7b5}
+.bistro .tier-top {position:absolute;right:18px;top:162px}
+.bistro .tier-top span,.bistro .plan-rays {display:none}
+.bistro .tier h3 {margin-top:0}
+.bistro .tier .rate {padding:15px 0}
+.bistro .tier ul {gap:9px;padding:18px 0 24px}
+.bistro .tier>button {border-radius:28px;min-height:45px}
+.bistro .answers {align-items:center;grid-template-columns:36% 56%;gap:8%}
+.answers img {width:min(65%,240px);margin-top:22px}
+.bistro .answers>div:last-child>div {background:white;border-radius:15px;border:1px solid #133e3226;margin-bottom:10px;padding-inline:20px}
+.bistro .answers button {padding-block:15px}
+.answers button span {flex:none;display:grid;place-items:center;background:#f9eedc;border-radius:50%;width:32px;height:32px}
+.answers button[aria-expanded=true] span {background:var(--forest);color:white}
+.bistro .join-band {padding:0;background:#ffdbb7}
+.join-inner {display:flex;align-items:center;justify-content:space-around;gap:24px;text-align:left}
+.join-inner>div {padding-block:46px}
+.join-inner .section-label {justify-content:start}
+.join-inner .section-label:after {display:none}
+.join-inner img {width:min(38%,380px);align-self:end;margin-top:26px}
+.bistro footer {position:relative}
+.bistro footer:before {content:"";position:absolute;inset:-1px 0 auto;height:14px;background:repeating-conic-gradient(#ffbd89 0 25%,#12372f 0 50%) center/28px 28px}
+.bistro footer .text-slate-400 {color:#d5e4da}
+.bistro footer a:hover {color:#ffc48f}
+@media(prefers-reduced-motion:no-preference){
+  .tour-copy {animation:hero-enter .36s ease-out}
+  .pizza-art {animation:spin-plate 34s linear infinite}
+  .ticket-holder img,.answers img {animation:bob 5s ease-in-out infinite}
+  .bistro .store-art g {transform-box:fill-box;transform-origin:center bottom}
+  .tier:hover .store-art>g {animation:store-bounce .55s}
+  .bistro .hero-links>*,.bistro .tour-layout button {transition:background .25s,transform .25s}
+  .bistro .tour-layout button:hover {transform:translateX(5px)}
+}
+@keyframes spin-plate {to{transform:rotate(360deg)}}
+@keyframes bob {50%{transform:translateY(-7px) rotate(2deg)}}
+@keyframes store-bounce {50%{scale:1 1.055}}
+@media(max-width:1120px){
+  .tour-stage {display:block;margin-top:24px}
+  .tour-stage .demo-switch {display:flex;flex-wrap:wrap;margin-bottom:15px}
+  .demo-switch small {display:none}
+  .tour-stage .demo-switch button {font-size:14px;padding:12px;gap:8px}
+  .tour-stage button svg {width:20px;height:20px}
+  .bistro .tour-ticket {max-width:77%}
+  .bistro .ticket-holder img {bottom:-6%}
+}
+@media(max-width:800px){
+  .bistro .hero-layout,.bistro .tour-layout,.bistro .answers {grid-template-columns:1fr;gap:26px}
+  .bistro .hero-layout h1 {font-size:clamp(36px,10.6vw,60px)}
+  .bistro .site-bar {height:64px}
+  .bistro .ticket-holder {max-width:480px;width:100%;margin:10px auto}
+  .bistro .answers>div:first-child {display:flex;align-items:center;justify-content:space-between;gap:5px}
+  .answers img {width:29%;margin:0}
+  .answers .section-label {display:none}
+  .bistro .answers>div:last-child>div {padding-inline:14px}
+  .bistro .join-inner {flex-direction:column;text-align:center;gap:0}
+  .join-inner .section-label {justify-content:center}
+  .join-inner .section-label:after {display:block}
+  .join-inner>div {padding-bottom:0}
+  .join-inner img {width:70%;align-self:center;max-width:300px}
+  .bistro .app-list {gap:8px}
+  .bistro .app-list article {padding:13px}
+}
+@media(max-width:640px){
+  .tour-stage .demo-switch {display:grid;grid-template-columns:1fr 1fr;gap:4px;background:white;border-radius:16px;padding:4px}
+  .tour-stage .demo-switch button {font-size:13px;padding:10px 4px;justify-content:center;gap:5px}
+  .bistro .demo-frame {padding:0 5px 5px}
+  .bistro .demo-frame .overflow-hidden>div {padding:7px}
+  .bistro .tour-ticket {padding:16px 14px 30px;max-width:82%}
+  .bistro .ticket-holder img {bottom:0}
+  .bistro .ticket-holder {padding-block:48px}
+  .bistro .tier .store-art {height:115px}
+  .bistro .tier-top {top:137px}
+  .bistro footer .mt-10.grid {grid-template-columns:1fr 1fr;gap:24px 14px}
+  .bistro footer .mt-10.grid>div:first-child {grid-column:1/-1}
+}
+.closing-mark {display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:40px}
+.closing-mark > span {white-space:nowrap;color:#fff7e7;font:500 min(14vw,195px)/1.05 Georgia,serif;letter-spacing:-.07em}
+.closing-mark > span > span {display:inline-block}
+.closing-mark > span > span:nth-child(n+6) {color:#ffbb8b;font-style:italic}
+.closing-mark button {display:grid;place-items:center;border-radius:50%;border:1px solid #ffbc87;color:#ffbc87;flex:none;width:clamp(44px,6vw,75px);aspect-ratio:1;font-size:clamp(18px,3vw,34px);transition:background .2s,color .2s}
+.closing-mark button:hover {background:#ffbc87;color:var(--forest)}
+@media(max-width:640px){
+  .bistro .demo-frame .preview-tables {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .preview-tables>div {padding:7px}
+  .preview-tables .mt-3 {margin-top:6px;font-size:11px}
+  .bistro .demo-frame .preview-tables .flex {display:flex;gap:4px}
+  .bistro .demo-frame .preview-tables span {white-space:nowrap}
+  .bistro .demo-frame .preview-tables span[style] {padding:2px 5px;font-size:9px}
+  .bistro .tour-stage .demo-frame .p-4 {padding:9px}
+  .closing-mark > span {font-size:13vw}
+}
+
+/* Two identical runs keep the seam at a full venue boundary. */
+.venue-strip {position:relative;overflow:hidden}
+.venue-track {display:flex;width:max-content;animation:venue-roll 34s linear infinite}
+.bistro .venue-track ul {flex-wrap:nowrap;min-width:100vw;min-height:74px;gap:0;justify-content:space-around}
+.venue-track li {white-space:nowrap;padding-inline:clamp(20px,2.4vw,50px)}
+.venue-track li:before,.venue-track li+li:before {display:block;content:"✦";color:#ffbd8b;font-size:14px;margin-right:clamp(14px,2.7vw,55px)}
+.venue-strip button {position:absolute;right:10px;top:50%;transform:translateY(-50%);width:36px;height:36px;display:grid;place-items:center;border:1px solid #ffffff50;background:var(--forest);border-radius:50%;box-shadow:0 0 12px 14px var(--forest)}
+.venue-strip[data-paused=true] .venue-track {animation-play-state:paused}
+@keyframes venue-roll {to {transform:translateX(-50%)}}
+
+.bistro #demo {background:var(--cream)}
+#demo .tour-stage {display:block;max-width:1100px;margin:32px auto 0;padding:24px clamp(12px,3vw,42px) 38px;background:radial-gradient(#1547311a 1px,transparent 1px) 0 0/16px 16px,#e5efdf;border-radius:30px;border:1px solid #143c3015}
+#demo .demo-switch {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:6px;border-radius:20px;margin:0 auto 22px;background:#fffdf6;box-shadow:0 2px 8px #103a300c}
+#demo .demo-switch button {font-size:15px;padding:13px 11px;gap:10px;border-radius:15px}
+#demo .demo-switch small {font-size:12px;line-height:1.4}
+#demo .demo-switch svg {color:var(--rust)}
+#demo .demo-switch [aria-pressed=true] svg {color:#ffc08a}
+#demo .demo-frame {box-shadow:0 7px 0 #a5b8a2,0 16px 26px #123a3026}
+#demo .screen-bar a {display:flex;align-items:center;gap:6px;color:#ffc08a}
+#demo .screen-bar a svg {width:16px}
+#demo .screen-bar a:hover {text-decoration:underline}
+#walkthrough .order-track button {border-radius:50%;background:transparent;color:inherit;padding:0;width:100%;height:100%;justify-content:center}
+#walkthrough .order-track li:hover {border-color:#ffc08a}
+#walkthrough .order-track li.passed:before {border-top:2px solid #ffbc87}
+.tour-copy small {font:600 13px monospace;color:#ffbc87;margin-right:8px}
+.bistro .ticket-holder {border-radius:38px;background-size:32px 32px;background-color:#ffffff06;border:1px solid #ffffff18}
+.dish-spin {position:absolute;width:38%;left:-4%;top:-5%;z-index:-1}
+.dish-spin .pizza-art {position:static;width:100%;animation:none}
+.ticket-holder[data-step="4"] .ticket-title b {background:#cce8cb;color:#153e32}
+@media(prefers-reduced-motion:no-preference){
+  .dish-spin {transition:transform .72s cubic-bezier(.2,.8,.25,1)}
+  .ticket-holder .tour-ticket {animation:ticket-slide .48s ease-out backwards}
+  .order-track [aria-current] svg {animation:step-in .44s ease-out}
+  .team-directory img {transition:transform .45s ease}
+  .team-directory article:hover img {transform:translateY(-4px) rotate(4deg)}
+}
+@keyframes ticket-slide {from {opacity:0;transform:translateY(-24px) rotate(4deg)}}
+@keyframes step-in {50% {transform:scale(1.32) rotate(-12deg)}}
+
+.bistro #modules {background:#f7eedb}
+.team-directory {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:40px}
+.team-directory article {background:#fffdf7;overflow:hidden;border:1px solid #163d3026;border-radius:22px;box-shadow:0 5px 0 #143d3010}
+.team-directory header {display:flex;align-items:center;justify-content:space-between;padding:10px 0 10px 22px;background:#ffd5b2;min-height:126px}
+.team-directory article:nth-child(2) header {background:#d7e8d5}
+.team-directory article:last-child header {background:#ffe7a9}
+.team-directory h3 {font:500 clamp(24px,2.2vw,32px)/1.06 Georgia,serif;letter-spacing:-.04em;max-width:6em}
+.team-directory img {width:50%;object-fit:contain}
+.team-directory ul {padding:4px 20px}
+.team-directory li {display:flex;align-items:center;gap:13px;min-height:82px;padding:14px 0}
+.team-directory li+li {border-top:1px dashed #153e3233}
+.team-directory svg {flex:none;color:#22614e}
+.team-directory h4 {font-weight:700;font-size:15px}
+.team-directory p {font-size:13px;line-height:1.45;margin-top:3px;color:#49655c}
+@media(max-width:1000px){
+  #demo .demo-switch small {display:none}
+  #demo .demo-switch button {justify-content:center;font-size:14px}
+  .team-directory {gap:10px}
+  .team-directory ul {padding-inline:14px}
+  .team-directory header {padding-left:14px}
+}
+@media(max-width:800px){
+  .team-directory {grid-template-columns:1fr;max-width:520px;margin:24px auto 0;gap:18px}
+  .team-directory header {min-height:0;padding:4px 18px}
+  .team-directory img {width:132px}
+  .team-directory li {min-height:0;padding:12px 0}
+  #demo .tour-stage {padding:9px 7px 20px;border-radius:20px}
+  #demo .demo-switch {grid-template-columns:1fr 1fr;margin-bottom:10px;gap:3px;padding:4px}
+  #demo .demo-switch button {font-size:13px;gap:5px;padding:11px 0}
+  #demo .screen-bar {font-size:10px;padding:9px 4px}
+  .bistro .venue-track ul {min-height:60px;padding-block:14px}
+}
+@media(prefers-reduced-motion:reduce){
+  .venue-track {animation:none;width:auto}
+  .venue-strip button,.venue-track ul[aria-hidden=true],.venue-track li:before {display:none}
+  .bistro .venue-track ul {flex-wrap:wrap;row-gap:12px}
+}

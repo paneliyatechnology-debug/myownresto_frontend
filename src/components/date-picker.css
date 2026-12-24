@@ -1,0 +1,101 @@
+.date-trigger, #root input[type=time] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 11px;
+  background: #fafbf7;
+  color: var(--pick-ink);
+  border: 1px solid var(--pick-line);
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+.date-trigger.compact { width: auto; padding-inline: 9px; font-size: 12px }
+.date-trigger svg { flex-shrink: 0; color: var(--pick-green) }
+.date-trigger:hover, .date-trigger[aria-expanded=true] { border-color: var(--pick-green) }
+.date-trigger span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.date-range { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px }
+.date-dialog {
+  margin: auto;
+  width: min(364px, 96vw);
+  max-width: none;
+  max-height: 96dvh;
+  padding: 0;
+  color: var(--pick-ink);
+  border: none;
+  background: white;
+  border-radius: 20px;
+  box-shadow: 0 20px 60px #12372f40;
+  overscroll-behavior: contain;
+  overflow: auto;
+}
+.date-dialog::backdrop { background: #0d2b2466 }
+body:has(.date-dialog[open]) { overflow: hidden }
+.date-body { padding: 0 clamp(10px,4vw,16px); font-size: 14px }
+.date-body :is(header,footer,.date-nav) { display: flex; align-items: center; gap: 6px }
+.date-body header {
+  margin: 0 -16px;
+  padding: 8px 16px;
+  background: #fcf8ee;
+  border-bottom: 1px solid #ece9de;
+}
+.date-body header button { margin-left: auto }
+.date-body button, .date-body select {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 8px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.date-body button:disabled { opacity: .35; cursor: not-allowed }
+.date-body button:enabled:hover { background: var(--pick-hover) }
+.date-body :is(button,select):focus-visible { outline: 2px solid var(--pick-green); outline-offset: -2px; box-shadow: none }
+.date-nav { padding: 12px 0 6px }
+.date-nav button, .date-body header button { width: 38px; flex-shrink: 0 }
+.date-nav select {
+  display: block;
+  flex: 1;
+  background: #fafbf7;
+  border: 1px solid var(--pick-line);
+  cursor: pointer;
+}
+@supports (appearance: base-select) {
+  .date-body .date-nav select { display: flex; align-items: center; font-size: 13px; gap: 2px }
+}
+.date-nav select:first-of-type { flex: 1.6 }
+.date-days { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 2px }
+.date-days span { color: #587467; text-align: center; font-size: 12px; font-weight: 650; padding-block: 7px }
+.date-days button { padding: 0; min-height: 42px }
+.date-days button[aria-current=date] { background: #ffead4; color: #854314 }
+.date-days button[aria-pressed=true], .date-days button[aria-pressed=true]:hover {
+  background: var(--pick-green);
+  color: white;
+  outline-color: #ffcca2;
+}
+.date-body footer { padding: 10px 0; border-top: 1px solid var(--pick-line); margin-top: 10px }
+.date-body footer button:last-child { margin-left: auto; background: var(--pick-selected); padding-inline: 20px }
+@media (max-width: 380px) {
+  .date-body { padding-inline: 8px }
+  .date-body header { margin-inline: -8px; padding-inline: 10px }
+  .date-nav select { padding-inline: 4px }
+  .date-trigger.compact { gap: 4px; padding-inline: 6px }
+}
+@media (max-height: 490px) and (orientation: landscape) {
+  .date-dialog { width: min(560px,96vw) }
+  .date-body { display: grid; grid-template-columns: 190px 1fr; column-gap: 16px; align-items: center }
+  .date-body header { margin: 0; border-radius: 10px; padding: 6px }
+  .date-body .date-nav { display: grid; grid-template-columns: 1fr 1fr; padding: 0 }
+  .date-nav select { grid-column: 1 / -1 }
+  .date-nav button { grid-row: 3; width: 100% }
+  .date-days { grid-area: 1 / 2 / 4 / 3; padding: 8px 0 }
+  .date-days button { min-height: 36px }
+  .date-body footer { margin: 0 }
+}

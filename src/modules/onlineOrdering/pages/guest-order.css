@@ -1,0 +1,107 @@
+body:has(.customer-menu [role=dialog]) { overflow:hidden }
+:is(.dish-sheet,.checkout-sheet,.customer-tracking) {
+  --ink:#123d32;
+  --rim:#e6e1d6;
+  --paper:#faf9f4;
+  color:var(--ink);
+  overflow-wrap:anywhere;
+}
+:is(.dish-sheet,.checkout-sheet,.customer-tracking) :is(h1,h2,h3) {
+  font:500 25px/1.2 Georgia,serif; letter-spacing:-.6px; color:var(--ink);
+}
+.customer-menu .dish-sheet { max-height:94dvh; overflow-y:auto; overscroll-behavior:contain; border:0; border-radius:24px }
+.dish-hero { height:clamp(120px,29dvh,235px) }
+.dish-hero img { object-position:center }
+.dish-sheet button[aria-label^=Close],.checkout-sheet button[aria-label="Close cart"] {
+  background:white; width:38px; height:38px; display:grid; place-items:center; border-radius:50%; color:var(--ink); flex:none;
+}
+.dish-sheet .num { color:var(--ink); font-size:14px }
+.dish-options { border-top:1px solid var(--rim); padding-top:15px }
+.dish-options button { gap:6px; flex-wrap:wrap }
+.dish-options label,.dish-options .uppercase { color:var(--ink) }
+.dish-options input { accent-color:var(--ink) }
+.dish-footer { position:sticky; bottom:0; background:white; margin:16px -20px -20px; padding:14px 20px max(16px,env(safe-area-inset-bottom)); border-color:var(--rim) }
+.dish-footer > div,.checkout-line > div:last-child { background:#eff6ef; border-color:#c9ded2; color:var(--ink) }
+.customer-menu .dish-footer > div button,.customer-menu .checkout-line button { display:grid; place-items:center; min-width:34px; min-height:36px; padding:0; color:var(--ink) }
+.customer-menu .checkout-sheet { background:var(--paper); max-width:485px; max-height:100dvh }
+.checkout-sheet > div:first-child { background:var(--ink); color:white; gap:12px }
+.checkout-sheet > div h2 { display:flex; align-items:center; gap:10px; color:white }
+.checkout-sheet h2 svg { color:#ffbf8f; font-size:22px }
+.checkout-sheet > div:first-child p { color:#e2ebe5; font-size:12px; margin-top:4px }
+.checkout-scroll { overscroll-behavior:contain; scrollbar-width:thin }
+.checkout-sheet form { min-height:0 }
+.checkout-sheet form > div:last-child { padding-bottom:max(16px,env(safe-area-inset-bottom)) }
+.checkout-scroll h3,.customer-tracking main h2 { font-size:21px }
+.checkout-scroll h3 small { background:#ffe2c7; color:#803214; font:600 12px system-ui; padding:3px 8px; border-radius:25px; vertical-align:middle }
+.checkout-line { border-color:var(--rim); font-size:14px; gap:9px }
+.checkout-line img { width:52px; height:52px; object-fit:cover; border-radius:10px }
+.checkout-line .num { color:var(--ink); font-size:13px }
+.checkout-line > div:first-of-type > div { padding-left:0 }
+.checkout-scroll > div:has(input[placeholder="Coupon code"]) { background:#fff1dd; border:1px dashed #dbb592 }
+.checkout-scroll button[aria-pressed] { text-transform:capitalize; min-height:44px; background:white }
+.customer-menu :is(.dish-sheet,.checkout-sheet) :is(button[aria-pressed=true],label:has(input:checked)) {
+  background:#e5f1e8; border-color:#246148; color:var(--ink); box-shadow:inset 0 0 0 1px #246148;
+}
+.customer-menu :is(.dish-footer > button,.checkout-scroll button:not([aria-pressed]):not([aria-label]),.checkout-sheet button[type=submit]),.customer-tracking main input + button {
+  background:var(--ink); color:white; min-height:44px; font-size:14px;
+}
+.customer-menu :is(.dish-footer,.checkout-sheet) button:disabled { opacity:.55 }
+:is(.customer-menu .checkout-sheet,.customer-menu .dish-sheet,.customer-tracking) :is(input:not([type=checkbox]),textarea,select) {
+  background-color:white; min-width:0; border-color:#dadfd7; font-size:14px;
+}
+.guest-receipt { background:#fff; border-color:var(--rim); font-size:13px; font-variant-numeric:tabular-nums }
+.guest-receipt > div:last-child { border-top:1px dashed #d4cabb; font-size:17px; color:var(--ink) }
+.customer-tracking { background:var(--paper) }
+.customer-tracking header { border-color:var(--rim); padding-block:16px }
+.customer-tracking header button { min-height:38px; color:var(--ink); background:var(--paper); border-color:var(--rim); border-radius:12px }
+.customer-tracking header span { font:500 22px Georgia,serif; color:var(--ink) }
+.customer-tracking main { max-width:720px; padding-top:25px }
+.customer-tracking main section { border-radius:20px; border-color:var(--rim); padding:22px; box-shadow:0 4px 18px #47341807 }
+.tracking-state { background:var(--ink); color:#ffbd8b; padding:16px; border-radius:15px }
+.tracking-state > div:last-child > div:first-child { color:white; font-size:16px; text-transform:capitalize }
+.tracking-state > div:last-child > div:last-child { color:#e2efe8; font-size:12px }
+.tracking-steps { grid-template-columns:repeat(5,minmax(0,1fr)) }
+.tracking-steps > div { position:relative; isolation:isolate }
+.tracking-steps > div + div:before { position:absolute; content:''; right:50%; top:14px; width:calc(100% + 8px); height:2px; background:#e4e6df; z-index:-1 }
+.tracking-steps > [data-done=true] + [data-done=true]:before,.tracking-steps [data-done=true] > div:first-child { background:var(--ink); border-color:var(--ink) }
+.tracking-steps [aria-current] > div:first-child { box-shadow:0 0 0 4px #ffdfbe }
+.tracking-steps > div > div:last-child { color:#52665d; font-size:12px; margin-top:9px }
+.customer-tracking .divide-y > div { gap:12px; font-size:14px }
+.customer-tracking .divide-y > div > span { flex:none }
+.customer-tracking .guest-receipt { background:var(--paper) }
+@media(max-width:640px) {
+  .customer-menu .dish-sheet { border-radius:22px 22px 0 0 }
+  .dish-footer { gap:8px; margin-inline:-14px; padding-inline:14px }
+  .dish-footer > button { padding-inline:5px }
+  .checkout-scroll,.checkout-sheet > div:first-child { padding:15px }
+  .checkout-line { padding:9px; font-size:13px }
+  .checkout-line img { width:41px; height:44px }
+  :is(.customer-menu .checkout-sheet,.customer-menu .dish-sheet,.customer-tracking) :is(input:not([type=checkbox]),textarea,select) { font-size:16px }
+  .customer-tracking header { padding:10px }
+  .customer-tracking header span { font-size:17px }
+  .customer-tracking main { padding:14px 10px }
+  .customer-tracking main section { padding:14px }
+  .tracking-steps { grid-template-columns:1fr; gap:12px }
+  .tracking-steps > div { display:flex; align-items:center; gap:12px }
+  .tracking-steps > div > div:first-child { margin:0 }
+  .tracking-steps > div > div:last-child { margin:0; font-size:13px }
+  .tracking-steps > div + div:before { top:-15px; left:13px; height:18px; width:2px }
+}
+@media(max-width:355px) {
+  .checkout-line img { display:none }
+  .customer-tracking header button { padding:6px }
+  .customer-tracking header span { font-size:15px }
+}
+/* Keep steppers usable inside the mobile dialog flex reset. */
+.customer-menu :is(.dish-footer > div,.checkout-line > div:last-child) { flex:0 0 104px; justify-content:space-between }
+.customer-menu :is(.dish-footer > div,.checkout-line) button { flex:0 0 36px }
+.customer-menu .checkout-line img { flex:none }
+.customer-menu .checkout-line > div:first-of-type { overflow-wrap:anywhere }
+@media(max-width:355px) {
+  .customer-menu .dish-footer > button { font-size:12px }
+}
+.booking-slot { display:grid; gap:10px; padding:14px; border-radius:15px; background:#eef5ed; color:#153d32; font-size:13px }
+.booking-slot label { display:grid; gap:5px; font-weight:600; min-width:0 }
+.booking-slot input,.booking-slot button { border-radius:10px; border:1px solid #cdd9cd; padding:8px; width:100%; min-width:0 }
+.booking-slot p { font-size:12px; line-height:1.55 }
+.checkout-sheet button:disabled { cursor:not-allowed }

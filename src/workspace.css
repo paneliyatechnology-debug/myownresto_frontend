@@ -1,0 +1,159 @@
+/* Signed-in restaurant workspace */
+.workspace .fixed.inset-0[role="dialog"] { max-height: none }
+.workspace {
+  --pine: #113d32;
+  --jade: #246551;
+  --soft: #e5f0e9;
+  --clay: #bf461e;
+  --paper: #fffaef;
+  --line: #e4e2d6;
+  --ink: #1c2c26;
+  --muted: #64736b;
+  --lift: 0 2px 3px #243a2c06, 0 6px 22px -10px #243a2c17;
+  --headline: "Plus Jakarta Sans", Inter, sans-serif;
+  --serif: Georgia, "Times New Roman", serif;
+  display: flex;
+  height: 100dvh;
+  overflow: hidden;
+  color: var(--ink);
+  background: var(--paper);
+  accent-color: var(--jade);
+}
+.workspace :focus-visible { outline: 2px solid #c77849; outline-offset: 2px; --tw-ring-color: transparent }
+.workspace :is(input,textarea,select):focus-visible { outline: 2px solid #43867055; outline-offset: 0; border-color: var(--jade) }
+.station-sidebar {
+  width: 232px;
+  flex: none;
+  flex-direction: column;
+  background: #fff6e6; border-right: 1px solid var(--line);
+  color: var(--pine);
+  transition: width .18s ease;
+}
+.station-brand,.station-user,.station-find,.station-nav a,.station-section,.station-tools,.station-bar,.station-title,.service-clock {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.station-brand { padding: 14px 16px; color: var(--pine); font: 800 16px var(--headline); letter-spacing: -.7px }
+.station-user > span { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 12px; background: #ffb783; color: #20382f }
+.station-find { margin: 0 15px 16px; border: 1px solid var(--line); border-radius: 9px; padding: 9px 12px; background: white; color: var(--muted); font-size: 12px }
+.station-find input { min-width: 0; width: 100%; background: none; color: var(--pine) }
+.station-find input::placeholder { color: var(--muted) }
+.station-find:focus-within { border-color: #ffb783 }
+.station-find input:focus-visible { outline: none; box-shadow: none }
+.station-nav { overflow-y: auto; flex: 1; padding: 0 14px 14px; scrollbar-width: thin; scrollbar-color: #ffffff30 transparent }
+.station-group + .station-group { margin-top: 13px }
+.station-section { width: 100%; justify-content: space-between; color: #716652; padding: 6px 10px 7px; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.15px }
+.station-section[aria-expanded=false] svg { transform: rotate(-90deg) }
+.station-nav a { padding: 9px 11px; font-size: 13px; font-weight: 500; line-height: 18px; border-radius: 9px }
+.station-nav a svg { width: 16px; height: 16px; color: var(--jade); flex: none }
+.station-nav a:hover,.station-user button:hover { background: #ffe7ce; color: var(--pine) }
+.station-nav a[aria-current] { background: var(--pine); color: white; font-weight: 700 }
+.station-nav a[aria-current] svg { color: #ffb783 }
+.station-launch { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px }
+.station-launch a {
+  flex-direction: column; justify-content: center; gap: 4px; padding: 8px 2px;
+  font-size: 11px; text-align: center; overflow-wrap: anywhere;
+  border: 1px solid var(--line); background: white; border-radius: 13px; font-weight: 650;
+}
+.station-launch a svg { width: 18px; height: 18px }
+.station-launch a:last-child:nth-child(odd) { grid-column: 1 / -1; flex-direction: row; padding-block: 8px }
+.station-running { display: flex; align-items: center; gap: 8px; margin: 10px 14px; padding: 11px; border-radius: 10px; background: var(--pine); color: #fff6e6; font-size: 13px; font-weight: 600 }
+.station-running:hover { background: var(--jade) }
+.is-compact .station-running { justify-content: center }
+.station-user { padding: 15px 18px; border-top: 1px solid var(--line); font-size: 13px }
+.station-user > span { background: #d2e7ce; border-radius: 50%; font-weight: 700 }
+.station-user div { flex: 1; min-width: 0 }
+.station-user strong { display: block; text-overflow: ellipsis; overflow: hidden; white-space: nowrap }
+.station-user small { color: var(--muted); text-transform: capitalize }
+.station-user button { padding: 8px; border-radius: 8px }
+.station-sidebar.is-compact { width: 70px }
+.is-compact :is(.station-brand,.station-user,.station-nav a) { justify-content: center; padding-inline: 0 }
+.is-compact .station-nav { padding-inline: 12px }
+.is-compact .station-launch { grid-template-columns: 1fr }
+.is-compact .station-group + .station-group { border-top: 1px solid #ffffff20; padding-top: 8px; margin-top: 8px }
+.station-bar { height: 55px; flex: none; border-bottom: 1px solid var(--line); background: white; padding: 0 22px; position: relative; z-index: 30 }
+.station-title { color: var(--muted); font-size: 13px; min-width: 0 }
+.station-title h1 { font: 700 16px var(--headline); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.4px }
+.station-tool { border-radius: 9px; color: #53675e; padding: 7px; flex: none }
+.station-tool:hover { background: var(--soft) }
+.station-tools { margin-left: auto; gap: 9px }
+.service-clock,.station-sum { gap: 7px; font-size: 12px; color: var(--muted); border-right: 1px solid var(--line); padding-right: 16px; white-space: nowrap }
+.service-clock strong,.station-sum { color: var(--pine); font-weight: 600 }
+.station-tools [data-tour="outlet-switcher"] > div > button { border-radius: 9px; padding-block: 8px }
+.station-tools [data-tour="outlet-switcher"] > div > button svg { color: var(--jade) !important; width: 17px; height: 17px; flex: none }
+.station-main { min-height: 0; flex: 1; overflow: auto; overscroll-behavior: contain }
+.station-page { max-width: 1580px; margin: 0 auto; padding: clamp(16px,1.6vw,24px) }
+.station-pos { height: 100% }
+@media (max-width: 1200px) {
+  .service-clock,.station-sum,.station-title > :is(span,svg) { display: none }
+}
+@media (max-width: 639px) {
+  .station-bar { height: 55px; padding: 0 8px; gap: 5px }
+  .station-tools { gap: 3px }
+  .station-title h1 { font-size: 14px }
+  .station-tools [data-tour="sync-status"] button { padding: 10px }
+  .station-tools [data-tour="outlet-switcher"] > div > button { max-width: 110px; gap: 4px }
+  .station-page { padding: 15px 12px 28px }
+}
+@media (max-width: 379px) {
+  .station-tools [data-tour="outlet-switcher"] > div > button span { display: none }
+}
+
+.page-heading,.page-actions,.page-actions > button,.switch-set,.switch-set button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.page-heading { justify-content: space-between; flex-wrap: wrap; gap: 14px; padding-bottom: 3px }
+.workspace .page-heading :is(h1,h2) { font: 500 clamp(24px,2vw,30px)/1.15 var(--serif); letter-spacing: -.95px; color: var(--pine) }
+.page-heading p { margin-top: 5px; font: 400 13px/1.5 Inter,sans-serif; color: var(--muted) }
+.page-actions { flex-wrap: wrap }
+.page-actions > button { box-shadow: 0 2px 3px #14362f08; font-size: 13px; font-weight: 600; border: 1px solid var(--line); border-radius: 10px; background: white; padding: 10px 13px; justify-content: center }
+.page-actions button svg,.switch-set button svg { width: 17px; height: 17px }
+.page-actions > button:hover { border-color: var(--jade); color: var(--jade) }
+.page-actions > button.emphasis { background: var(--jade); color: white; border-color: var(--jade) }
+.page-actions > button.emphasis:hover { background: var(--pine) }
+.switch-set { background: #edf0eb; gap: 3px; padding: 4px; border-radius: 11px }
+.switch-set button { border-radius: 8px; color: var(--muted); justify-content: center; padding: 6px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; gap: 6px }
+.switch-set button:hover { color: var(--pine) }
+.switch-set button[aria-pressed=true] { color: white; background: var(--pine); box-shadow: 0 2px 4px #223b2620 }
+@media (max-width: 640px) {
+  .page-actions { gap: 5px }
+  .page-actions > button { padding: 9px; font-size: 12px; gap: 4px }
+}
+
+.workspace :is(.bg-\[\#EBF4FF\],.bg-\[\#F0EDFF\],.bg-\[\#FAF8FF\],.bg-\[\#F2F2F7\],.bg-\[\#EFEFF4\]) { background-color: #f1f5f0 }
+.workspace :is(.bg-\[\#6D5DF6\],.bg-\[\#6D28D9\],.bg-blue-700,.bg-indigo-600,.bg-violet-600) { background-color: var(--jade) }
+.workspace :is(.text-\[\#004C99\],.text-\[\#6D5DF6\],.text-\[\#5B4CE1\],.text-\[\#6D28D9\],.text-blue-600,.text-blue-800,.text-blue-900) { color: var(--jade) }
+.workspace :is(.border-\[\#E5E5EA\],.border-\[\#E9E4F5\],.border-\[\#EFEAF8\],.border-\[\#C7D9FD\]) { border-color: var(--line) }
+.workspace :is(.border-\[\#6D5DF6\],.border-\[\#1D63ED\],.border-blue-500) { border-color: var(--jade) }
+.workspace :is(.text-\[\#8E8E93\],.text-\[\#8C85A3\],.text-\[\#6F6A82\],.text-\[\#636366\]) { color: var(--muted) }
+.workspace :is(.hover\:bg-\[\#5B4CE1\],.hover\:bg-\[\#4C1D95\]):hover { background-color: var(--pine) }
+
+.workspace :is(button,a,input,select,textarea):focus-visible { outline: 3px solid #ca793c; outline-offset: 2px }
+.station-bar { box-shadow: 0 3px 12px #143b3205 }
+@media (min-width: 1201px) {
+  .station-title { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 1px 11px; border-left: 1px solid var(--line); padding-left: 17px }
+  .station-title > svg { grid-row: 1 / 3; color: var(--jade) }
+  .station-title span { text-transform: uppercase; letter-spacing: 1.1px; font-weight: 650; font-size: 10px }
+  .station-title h1 { grid-column: 2; line-height: 1.3 }
+  .station-tools .station-tool { border: 1px solid var(--line); background: white }
+  .station-tools .station-tool:hover { background: var(--soft) }
+  .service-clock { color: #496258; border: 0; padding-right: 5px }
+  .station-tools [data-tour="outlet-switcher"] > div > button { background: var(--soft); border-color: #d6e7dc; border-radius: 11px; padding: 9px 13px }
+}
+
+.station-nav { scrollbar-color: #d7cab6 transparent }
+.station-running svg { color: #ffb783 }
+.station-launch a:not([aria-current]):nth-child(2n) svg { color: var(--clay) }
+.station-bar:not(.cook-bar) { background: #fffef9; box-shadow: 0 2px 8px #38251406 }
+.station-bar > .station-tool { background: var(--pine); color: white; border-radius: 11px }
+.station-bar > .station-tool:hover { background: var(--jade) }
+.station-tools [data-tour="outlet-switcher"] > div > button { background: #fff1dd; border-color: #eed6bb; color: var(--pine) }
+@media (min-width: 1201px) {
+  .station-bar .station-title { display: flex; gap: 12px; border: none; padding: 0 }
+  .station-title > span { font-size: 12px; letter-spacing: 0; text-transform: none; font-weight: 500 }
+  .station-title > span::after { content: '/'; margin-left: 12px; color: #bb9572 }
+  .station-title > svg { color: var(--clay) }
+}

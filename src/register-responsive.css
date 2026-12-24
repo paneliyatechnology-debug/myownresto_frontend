@@ -1,0 +1,83 @@
+/* The sidebar and bill panel can both change the available toolbar width. */
+.register-bar { container: setup / inline-size }
+.register-queue:empty { display:none }
+.register-table { display:flex; align-items:center; gap:6px; min-width:0 }
+.register-table button,.register-queue button { white-space:nowrap }
+.register-table > select { flex:1 1 138px }
+@container setup (max-width: 760px) {
+  .register-tools { gap:6px }
+  .register-tools .order-modes { width:auto; padding:3px; gap:2px }
+  .register-tools .order-modes button { min-height:34px; padding:5px 8px; font-size:12px; gap:4px }
+  .register-tools .order-modes svg { width:15px; height:15px }
+  .register-tools .register-table select { width:130px; flex-basis:130px; min-height:38px; height:38px; font-size:12px }
+  .register-tools > div:not(.order-modes,.register-layout) button { min-height:38px; padding:6px 9px; gap:5px }
+  .register-layout button { width:32px; height:34px }
+}
+@container setup (max-width: 620px) {
+  .register-tools .order-modes button { padding-inline:6px }
+  .register-tools .order-modes svg { display:none }
+}
+@container setup (max-width: 490px) {
+  .register-tools .order-modes { width:100% }
+  .register-tools .order-modes button { flex:1; padding-inline:3px }
+  .register-table { flex:1 1 210px }
+  .register-queue { margin-left:auto }
+}
+@container setup (min-width: 334px) and (max-width: 490px) {
+  .register-tools .order-modes svg { display:block }
+}
+
+@media (max-width:1366px) {
+  .register { --gutter:clamp(8px,1vw,12px) }
+  .register-bar { padding-top:var(--gutter) }
+  .register .catalog { gap:8px; padding-top:8px }
+  .catalog-search,.catalog-actions .custom-dish { height:40px; min-height:38px }
+  .catalog-actions .switch-set { padding:3px; gap:2px }
+  .catalog-actions .switch-set button { padding:6px; min-height:34px; width:34px }
+  .category-strip,.category-options { gap:6px }
+  .register .category-options button { min-height:36px; padding:6px 10px; gap:5px; font-size:12px }
+  .category-options button svg { width:16px; height:16px }
+  .category-options button span { font-size:10px; padding-inline:5px }
+  .category-pagers button { width:32px; height:36px }
+  .dish-grid:not(.dish-list) { grid-template-columns:repeat(auto-fill,minmax(143px,1fr)); gap:9px }
+  .dish-grid:not(.dish-list) .dish { border-radius:12px }
+  .dish-grid:not(.dish-list) .dish-image { height:clamp(76px,11.5vh,102px) }
+  .dish-grid:not(.dish-list) .dish-name { font-size:13px; line-height:1.25; padding:8px 8px 4px }
+  .dish-grid:not(.dish-list) .dish-price { font-size:13px; padding:5px 0 3px 8px }
+  .dish-grid:not(.dish-list) .dish-favorite { top:6px; right:6px; width:31px; height:31px }
+  .dish-grid:not(.dish-list) .dish-plus { bottom:6px; right:6px }
+  .dish-grid:not(.dish-list) .dish-stepper { right:6px; bottom:5px }
+  .dish-grid:not(.dish-list) .dish-stepper button { width:32px; height:32px }
+  .dish-grid:not(.dish-list) .is-selected .dish-price { max-width:calc(100% - 98px) }
+}
+@media (max-width:599px) {
+  .register .catalog { gap:7px 5px }
+  .register .catalog-search { padding-inline:7px; gap:5px }
+  .register .catalog-search svg { width:16px }
+  .catalog-actions .custom-dish { width:36px; padding:0 }
+  .register .category-options button { padding-inline:9px }
+  .dish-grid:not(.dish-list) { gap:8px; grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .dish-grid:not(.dish-list) .dish-image { height:clamp(76px,22vw,100px) }
+  .dish-grid:not(.dish-list) .dish.is-selected .dish-price { max-width:100% }
+}
+@media (min-width:480px) and (max-width:959px) and (max-height:519px) {
+  .register .catalog { padding-top:6px; row-gap:6px }
+  .register .catalog-search,.catalog-actions .custom-dish { height:36px; min-height:36px }
+  .catalog-actions .switch-set { padding:2px }
+  .catalog-actions .switch-set button { min-height:32px }
+  .register .category-options button { min-height:34px; padding-block:5px }
+  .dish-grid:not(.dish-list) { grid-template-columns:repeat(auto-fill,minmax(142px,1fr)); gap:7px }
+  .dish-grid:not(.dish-list) .dish-image { height:64px }
+  .dish-grid:not(.dish-list) .dish-name { padding-block:5px 2px; font-size:12px }
+}
+@container catalog (max-width:670px) {
+  .category-options button svg { display:none }
+}
+@media (min-width:600px) and (max-width:1366px) {
+  .dish-grid:not(.dish-list) .dish.is-selected { container-type:inline-size }
+  @container (max-width:165px) {
+    .dish-grid:not(.dish-list) .dish.is-selected .dish-main { padding-bottom:42px }
+    .dish-grid:not(.dish-list) .dish.is-selected .dish-price { max-width:100% }
+    .dish-grid:not(.dish-list) .dish-stepper { left:6px; justify-content:space-between }
+  }
+}

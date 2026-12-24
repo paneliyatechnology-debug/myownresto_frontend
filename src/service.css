@@ -1,0 +1,170 @@
+/* Signed-in service areas. Keep printed receipts and reports independent. */
+@media screen {
+  .workspace {
+    --apricot: #ffb783;
+    --parchment: #fff3df;
+    --mint: #e6f2e9;
+    --peach: #ffead9;
+    --butter: #fff3cf;
+  }
+  .page-heading > div:has(> .page-mark) {
+    --mark-size: clamp(36px,3vw,42px);
+    position: relative;
+    padding-left: calc(var(--mark-size) + 14px);
+    min-height: var(--mark-size);
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .page-mark {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--mark-size);
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    border-radius: 31%;
+    background: var(--pine);
+    color: var(--apricot);
+    font-size: calc(var(--mark-size) * .57);
+  }
+  .workspace:is([data-screen=menu],[data-screen=kds],[data-screen=inventory],[data-screen=crm],[data-screen=expenses],[data-screen=staff]) .page-mark {
+    background: var(--apricot);
+    color: var(--pine);
+  }
+  .station-page .page-actions > .emphasis,
+  .station-page .app-primary { background-color: var(--pine); border-color: var(--pine); color: white }
+  .station-page .page-actions > .emphasis:enabled:hover,
+  .station-page .app-primary:enabled:hover { background: var(--jade) }
+  .station-page .switch-set { background: #f3e9d6; border-radius: 14px }
+  .station-page .switch-set button { border-radius: 10px }
+  .station-page .section-nav { border-radius: 18px; background: #fffef9; gap: 5px }
+  .station-page .section-nav button { color: var(--pine); border-radius: 11px }
+  .section-nav button > svg:first-child { color: var(--clay) }
+  .station-page .section-nav button[aria-pressed=true] { background: var(--pine); box-shadow: none; color: white }
+  .section-nav button[aria-pressed=true] > svg { color: var(--apricot) }
+  .station-page :is(.ios-card,.app-card,.stock-panel,.section-content section) { border-color: var(--line); box-shadow: var(--lift) }
+  .station-page :is(.team-card,.permission-grid label):hover { background: var(--parchment); border-color: #eacaa3 }
+  .station-page .permission-grid label:has(input:checked) { background: var(--mint); border-color: #bad6c2 }
+  .station-page th { background: #f8f2e5; color: #5e533f; font-weight: 700; text-transform: uppercase }
+  .station-page td { border-bottom-color: #f2eee4; font-variant-numeric: tabular-nums }
+  .station-page tbody tr:hover { background: #fffbf3 }
+  .station-page :is(input:not([type=checkbox],[type=radio],[type=file]),textarea,select) { border-color: #dddccf }
+  .station-page .metric-strip { background: transparent; border: 0; box-shadow: none; gap: 12px; overflow: visible }
+  .workspace .station-page .metric-strip > * {
+    border-radius: 16px; border: 1px solid var(--line); box-shadow: var(--lift); background-color: var(--mint);
+  }
+  .station-page .metric-strip .num { color: var(--pine) }
+  .workspace .station-page .metric-strip > :nth-child(3n+2),.stock-metrics button:nth-child(3) { background-color: var(--peach) }
+  .workspace .station-page .metric-strip > :nth-child(3n),.stock-metrics button:nth-child(4) { background-color: var(--butter) }
+  .stock-metrics button:nth-child(2) { background-color: var(--mint) }
+  .station-page .payment-mix { background: #fffef9; border: 1px solid var(--line); padding: 13px 16px; border-radius: 14px }
+  .station-page .kitchen-board .kitchen-lane { background: #f3f1e9; border: 1px solid var(--line); border-radius: 18px }
+  .station-page .kitchen-board [data-stage=preparing].kitchen-lane { background: #ffedd9; border-color: #efdbbe; --stage: var(--clay) }
+  .station-page .kitchen-board [data-stage=ready].kitchen-lane { background: var(--mint); border-color: #d2e5d6 }
+  .station-page .kitchen-lane h3,.floor-page .floor-room h3,.stock-page .stock-panel h3 {
+    font: 500 21px/1.25 var(--serif); letter-spacing: -.5px; color: var(--pine);
+  }
+  .kitchen-lane h3 span { font: 700 13px var(--headline) }
+  .kitchen-lane .cook-ticket { border-radius: 14px; box-shadow: var(--lift) }
+  .station-page .menu-categories { box-shadow: var(--lift); border-radius: 18px }
+  .menu-categories .category-buttons > * { border-radius: 22px; padding-inline: 13px }
+  .menu-categories .category-buttons > :is([aria-pressed=true],div:has(> [aria-pressed=true])) {
+    background: var(--clay); color: white; border-color: var(--clay);
+  }
+  .menu-categories .category-buttons > :is([aria-pressed=true],div:has(> [aria-pressed=true])) :is(button,span,svg) { color: white }
+  .menu-records img { border-radius: 12px }
+  .floor-page .floor-room header { background: var(--parchment); border-color: #eee0cc }
+  .floor-room header > svg,.stock-panel h3 svg { color: var(--clay) }
+  .floor-page .room-tables,.floor-dialog .floor-preview { background-color: #fffef9; background-image: radial-gradient(#956a3729 1px,transparent 1px); background-size: 15px 15px }
+  .stock-page .stock-nav { border-color: #e2d5c1 }
+  .stock-page .stock-nav button[aria-pressed=true]::after,.stock-page .stock-nav [data-active=true] summary::after { background: var(--clay) }
+  .stock-nav [aria-pressed=true] svg,.stock-nav [data-active=true] summary svg { color: var(--clay) }
+  .stock-page .stock-start { background: linear-gradient(115deg,#ffefd9,#fff9ef); border-radius: 20px }
+  .stock-page .stock-guide button { background: white; border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin-top: 6px }
+
+  /* Centered forms, slide-over editors and native floor dialogs. */
+  .workspace .fixed.inset-0.flex.justify-center,
+  .workspace .fixed.inset-0.flex.justify-end > .fixed.inset-0,
+  .floor-dialog::backdrop { background-color: #102e28a1; backdrop-filter: blur(4px) }
+  .workspace .fixed.inset-0.flex > :is(div,form).w-full:not(.fixed),.floor-dialog[open] {
+    border: 1px solid #e9dfce; background-color: #fffef9; box-shadow: 0 18px 70px #102e2838;
+  }
+  .workspace .fixed.inset-0.justify-center > .w-full,.floor-dialog[open] { border-radius: 21px }
+  .workspace .fixed.inset-0.justify-end > .w-full { border-radius: 20px 0 0 20px; overflow: hidden auto }
+  .workspace .fixed.inset-0.justify-end > .w-full > .border-b:first-child,
+  .floor-dialog header { background-color: var(--parchment); border-color: #eadcc6 }
+  .floor-dialog header { padding: 12px; border-radius: 14px }
+  .menu-categories .category-buttons > div:has(> [aria-pressed=true]) button:hover { background: #ffffff26 }
+  .workspace .fixed.inset-0.flex > .w-full > :first-child :is(h2,h3),
+  .workspace .fixed.inset-0.flex > .w-full > :is(h2,h3):first-child,
+  .floor-dialog header h2 { font: 500 23px/1.2 var(--serif); letter-spacing: -.5px; color: var(--pine); overflow-wrap: anywhere }
+  .workspace .fixed.inset-0.flex :is(input:not([type=checkbox],[type=radio],[type=file]),textarea,select) {
+    border-color: #dbdacb; border-radius: 11px; color: var(--ink);
+  }
+  .workspace .fixed.inset-0.flex > .w-full > .border-t:last-child { border-color: var(--line); background-color: #fffaf1 }
+  .workspace [data-sonner-toast][data-type=info] { background: var(--pine); border-color: var(--pine); color: white; border-radius: 14px }
+  .workspace [data-sonner-toast][data-type=info] svg { color: var(--apricot); flex-shrink: 0 }
+}
+@media screen and (max-width:639px) {
+  .page-heading > div:has(> .page-mark) { --mark-size: 31px; padding-left: 40px }
+  .station-page > :is(.space-y-4,.space-y-5,.space-y-6) > :not([hidden]) ~ :not([hidden],.fixed) { margin-top: 11px }
+  .station-page :is(.overview,.section-layout,.menu-manager,.floor-page,.stock-overview,.stock-overview-row) { gap: 12px }
+  .station-page .section-nav { padding: 5px; gap: 3px }
+  .station-page .section-nav button { font-size: 12px }
+  .station-page .switch-set { padding: 3px; border-radius: 12px }
+  .station-page .page-actions > button { padding-block: 7px; font-size: 12px }
+  .station-page .kitchen-lane h3,.floor-page .floor-room h3,.stock-page .stock-panel h3,.overview .panel-title h3 { font-size: 18px }
+  .station-page .kitchen-lane h3 span { font-size: 12px; padding: 2px 7px }
+  #root .workspace :is(select:not([multiple]),.select-trigger,.date-trigger) { min-height: 38px; padding-block: 6px }
+  .station-page .metric-strip > * { font-size: 13px }
+  .station-page .stock-metrics { gap: 8px }
+  .stock-page .stock-metrics button { padding: 10px 11px; gap: 3px }
+  .stock-page .stock-metrics strong { font-size: 19px }
+  .overview .day-figures > div { padding: 9px 12px }
+  .overview .day-summary strong { font-size: 18px }
+  .overview .day-sales strong { font-size: 25px }
+  .workspace .fixed.inset-0.flex > .w-full > :first-child :is(h2,h3),
+  .workspace .fixed.inset-0.flex > .w-full > :is(h2,h3):first-child,
+  .floor-dialog header h2 { font-size: 20px }
+  .station-page .metric-strip { gap: 8px }
+  .station-page .metric-strip > :last-child:nth-child(odd) { grid-column: 1 / -1 }
+  .workspace .fixed.inset-0.justify-end > .w-full { border-radius: 0 }
+  .workspace .fixed.inset-0.flex :is(input:not([type=checkbox],[type=radio],[type=file]),textarea,select) { font-size: 16px }
+  .workspace .fixed.inset-0.flex button[aria-label^="Close"],.floor-dialog header button { min-height: 40px; min-width: 40px }
+}
+
+/* Keep controls comfortable on touch screens and reserve space for the data. */
+@media screen and (min-width: 801px) {
+  .workspace .station-nav a { padding-block: 7px }
+  .workspace .station-group + .station-group { margin-top: 9px }
+  .workspace .station-title h1 { font-size: 15px }
+  .workspace .page-actions button { font-size: 12px; padding-block: 8px }
+  .station-page :is(.ios-card,.app-card,.stock-panel,.dash-panel) { border-radius: 14px }
+  .station-page :is(.ios-card,.app-card):is(.p-5,.p-6) { padding: 16px }
+  .station-page :is(.metric-strip,.stock-metrics) strong { font-size: 21px }
+  .station-page :is(.page-actions,.section-nav,.stock-nav,.metric-strip) button > svg { max-width: 17px; max-height: 17px }
+  .station-page :is(.overview,.day-summary,.day-figures,.overview-analytics) { gap: 14px }
+  .overview .day-figures > div { padding: 13px 16px; border-radius: 14px }
+  .overview .day-sales { padding: 15px 34% 15px 19px; border-radius: 14px }
+  .overview .day-summary strong { font-size: clamp(19px,1.5vw,23px); margin-block: 3px }
+  .overview .day-sales strong { font-size: clamp(24px,1.95vw,29px) }
+  .overview .day-figures svg { width: 29px; height: 29px; padding: 6px; margin-bottom: 6px; border-radius: 9px }
+  .overview .sales-print { max-height: 75%; right: 2%; bottom: 9% }
+  .overview .dash-panel { padding: 16px 18px }
+  .overview .panel-title h3 { font-size: 20px }
+  .overview :is(.trend-total,.mix-ring strong) { font-size: 21px }
+  .overview .mix-ring { width: 122px; margin: 14px auto }
+  .overview .sales-chart { height: 140px; margin-block: 26px }
+}
+@media screen and (max-width:800px) {
+  .overview .day-sales { padding:14px 34% 14px 16px; border-radius:14px }
+  .overview .day-sales strong { margin-block:3px; font-size:23px }
+  .overview .day-figures svg { width:30px; height:30px; padding:6px }
+  .overview .day-figures > div { padding-block:8px }
+  .overview .sales-print { width:32%; max-height:82%; right:4%; bottom:9% }
+  .overview .mix-ring { width:114px; margin-block:14px }
+  .overview .trend-total { font-size:20px }
+  .overview .sales-chart { height:134px }
+}

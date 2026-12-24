@@ -1,0 +1,16 @@
+# Dependencies and generated frontend output
+node_modules/
+dist/
+.vite/
+coverage/
+public/downloads/
+
+# Local runtime/editor files
+.env
+.env*.local
+.cloud-attachments/
+.DS_Store
+*.log
+
+# LAN HTTPS credentials
+.pos-tls/

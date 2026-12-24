@@ -1,0 +1,123 @@
+/* Shared controls and menus, including portal content outside the workspace. */
+:root {
+  --pick-ink: #183e33;
+  --pick-green: #22634e;
+  --pick-line: #cfdfd5;
+  --pick-hover: #f1f6ef;
+  --pick-selected: #dfefe5;
+  --pick-shadow: 0 14px 36px #103c3224, 0 2px 6px #103c320a;
+}
+
+#root select:not([multiple]), #root .select-trigger {
+  min-width: 0;
+  border: 1px solid var(--pick-line);
+  border-radius: 10px;
+  color: var(--pick-ink);
+  background-color: #fafbf7;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+#root select:not([multiple]) { max-width: 100% }
+#root select:disabled, #root .select-trigger:disabled { opacity: .6; cursor: not-allowed }
+#root :is(select,.select-trigger):is(:focus-visible,[aria-expanded=true]) {
+  outline: none;
+  border-color: var(--pick-green);
+  box-shadow: 0 0 0 3px #27654f20;
+}
+#root .select-trigger svg { color: var(--pick-green) }
+#root .select-trigger .truncate { color: var(--pick-ink) }
+
+.select-popup, .outlet-options, .menu-actions-popup, .stock-nav details > div {
+  border: 1px solid var(--pick-line);
+  border-radius: 15px;
+  background: white;
+  box-shadow: var(--pick-shadow);
+}
+.select-popup ul, .outlet-options .overflow-y-auto, .menu-actions-popup {
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #adc8ba transparent;
+}
+.select-popup li button, .outlet-options button, .menu-actions-popup > label {
+  min-height: 42px;
+  color: var(--pick-ink);
+  font-size: 14px;
+  font-weight: 500;
+  background: white;
+}
+.select-popup li .truncate, .outlet-options button { white-space: normal; overflow-wrap: anywhere }
+.select-popup li svg, .outlet-options button svg { color: var(--pick-green) }
+.select-popup li[data-active=true] button, .outlet-options button:hover, .menu-actions-popup > label:hover {
+  background: var(--pick-hover);
+}
+.select-popup li[aria-selected=true] button, .outlet-options button[aria-current=true] {
+  background: var(--pick-selected);
+  color: #164535;
+  font-weight: 600;
+}
+.select-popup input, .outlet-options input { border-color: var(--pick-line); background: #fafbf7 }
+.select-popup input:focus, .outlet-options input:focus { border-color: var(--pick-green); box-shadow: 0 0 0 3px #27654f1f }
+.stock-nav details > div { max-height: 55dvh; overflow-y: auto; overscroll-behavior: contain }
+.stock-nav details button[aria-pressed=true] { background: var(--pick-selected); color: var(--pick-ink) }
+.menu-actions-popup { max-height: 60dvh; overflow-y: auto }
+
+/* Keep native form validation, platform pickers and keyboard support.
+   Browsers supporting customizable selects draw the same menu in the top layer. */
+@supports (appearance: base-select) {
+  #root select:not([multiple]), .date-nav select, select::picker(select) { appearance: base-select }
+  #root select:not([multiple]) { align-items: center; gap: 6px; white-space: nowrap; overflow: hidden }
+  .floor-dialog select { display: flex }
+  @container inventory (max-width: 705px) {
+    .stock-nav select { display: flex }
+  }
+  select::picker-icon {
+    content: "";
+    width: 8px;
+    height: 8px;
+    flex: none;
+    margin: 0 4px 3px auto;
+    border: solid var(--pick-green);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+  select:open::picker-icon { transform: rotate(225deg); margin-block: 3px 0 }
+  select::picker(select) {
+    width: max-content;
+    min-width: min(max(156px, anchor-size(width)), calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+    max-height: min(360px, 48dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #adc8ba transparent;
+    margin-block: 5px;
+    padding: 6px;
+    border: 1px solid var(--pick-line);
+    border-radius: 15px;
+    background: white;
+    box-shadow: var(--pick-shadow);
+  }
+  select:not([multiple]) option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 42px;
+    padding: 8px 11px;
+    border-radius: 9px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font: 500 14px/1.4 "Plus Jakarta Sans", sans-serif;
+    color: var(--pick-ink);
+    cursor: pointer;
+  }
+  select option:is(:hover,:focus-visible) { background: var(--pick-hover) }
+  select option:checked { background: var(--pick-selected); color: #164535; font-weight: 600 }
+  select option:disabled { opacity: .5; cursor: not-allowed }
+  select option::checkmark { order: 1; margin-inline-start: auto; color: var(--pick-green); font-weight: bold }
+}
+@media (max-width: 767px), (pointer: coarse) {
+  #root select:not([multiple]), #root .select-trigger { min-height: 42px }
+  .select-popup input, .outlet-options input { font-size: 16px; min-height: 42px }
+  .select-popup li button, .outlet-options button, select:not([multiple]) option { min-height: 44px }
+  .outlet-options .overflow-y-auto { max-height: min(240px, 45dvh) }
+}

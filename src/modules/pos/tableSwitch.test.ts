@@ -1,0 +1,29 @@
+import { expect, it } from 'vitest';
+import { planTableSwitch } from './tableSwitch';
+import type { HeldOrder, TableInfo } from '../../types/pos';
+
+const empty = { selectedTableId:'', activeOrderId:null, collabOrderId:null, hasItems:false };
+const free: TableInfo = { id:'T2', name:'Table 2', code:'T2', capacity:4, status:'free' };
+const running: TableInfo = { ...free, status:'running', activeOrderId:'live2' };
+const held = { tableId:'T2', orderType:'dine_in', liveOrderId:'live2' } as HeldOrder;
+
+it('parks saved bills even when they have no lines and when clearing the selector', () => {
+  for (const target of [free, running, undefined]) {
+    expect(planTableSwitch({...empty, selectedTableId:'T1', activeOrderId:'one'}, target, []).park).toBe(true);
+  }
+});
+
+it('only carries unassigned items into an empty free table', () => {
+  const draft = {...empty, hasItems:true};
+  expect(planTableSwitch(draft,free,[]).assignCart).toBe(true);
+  expect(planTableSwitch({...draft,selectedTableId:'T1'},free,[]).park).toBe(true);
+  expect(planTableSwitch(draft,running,[]).park).toBe(true);
+  expect(planTableSwitch(draft,free,[held]).park).toBe(true);
+});
+
+it('matches the target table and its current order before resuming a shortcut', () => {
+  const stale = {...held,liveOrderId:'old'};
+  const other = {...held,tableId:'T1'};
+  expect(planTableSwitch(empty,running,[stale,other]).held).toBeUndefined();
+  expect(planTableSwitch(empty,running,[stale,held]).held).toBe(held);
+});
