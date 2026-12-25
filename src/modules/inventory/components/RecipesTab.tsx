@@ -1,3 +1,4 @@
+import { singleSubmit } from '../../../utils/singleSubmit';
 import { useBusiness } from '../../multiOutlet/services/businessView';
 import {
   ChefHat,
@@ -13,7 +14,7 @@ import { apiFetch, formatRupees } from '../../../api/client';
 import { FieldLabel, PageGuide } from '../../../components/FormField';
 import { SelectDropdown } from '../../../components/SelectDropdown';
 import type { MenuItem } from '../../../types/pos';
-import { calculateRecipeFoodCost } from '../services/foodCostService';
+import { calculateRecipeFoodCost, computeEffectiveIngredientBaseQty } from '../services/foodCostService';
 import { deactivateRecipe, saveRecipe } from '../services/recipeService';
 import type {
   Ingredient,
@@ -220,7 +221,20 @@ export function RecipesTab({
         onError('All ingredient quantities must be greater than zero');
         return;
       }
-      await saveRecipe({
+      const editing = recipes.find(r => r.id === editingRecipeId);
+      if (editing?.shared && editing.menuItemId !== targetId) throw Error('Keep the original dish when editing a shared recipe');
+      if (recipes.some(r => r.shared && r.menuItemId === targetId)) {
+        const items = lines.map(line => {
+          const ingredient = ingMap.get(line.ingredientId);
+          if (!ingredient || line.isOptional || line.substituteIngredientId) {
+            throw Error('Shared recipes require fixed stock ingredients');
+          }
+          const usage = computeEffectiveIngredientBaseQty(line, ingredient, unitMap);
+          return { ingredientId: ingredient.id, quantity: usage.effectiveQtyWithLoss / Math.max(1, Number(yieldServings || 1)) };
+        });
+        await apiFetch('/api/v1/recipes', { method: 'POST',
+          body: JSON.stringify({ outletId, itemId: targetId, portionSize: '1 serving', items }) });
+      } else await saveRecipe({
         outletId,
         menuItemId: targetId,
         menuItemName: targetName,
@@ -238,12 +252,13 @@ export function RecipesTab({
 
   return (
     <div className="space-y-4">
+      {recipes.some(r => r.shared) && <p className="app-card p-3 text-sm">Shared recipes deduct counted stock when a bill is settled. Enter physical counts in Adjustments and set ingredient costs before reviewing margins. Shared edits save final quantities per serving including loss.</p>}
       {biz.retail && !menuItems.length ? (
         <div className="app-card p-5 text-sm">
           <h3>Start with a product</h3>
           <p className="mt-1 text-slate-600">Add a product in Products &amp; pricing, then link it to stock here. If you already have products, check the connection and refresh.</p>
         </div>
-      ) : <form onSubmit={handleSave} className="app-card space-y-4 p-4 sm:p-5">
+      ) : <form onSubmit={singleSubmit(handleSave)} className="app-card space-y-4 p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <ChefHat className="h-4 w-4 text-[#1D63ED]" />
@@ -513,6 +528,7 @@ export function RecipesTab({
               </thead>
               <tbody className="divide-y divide-[#F3F4F6]">
                 {filteredRecipes.map((r) => {
+                  const pending = r.shared && r.lines.some(l => !ingMap.get(l.ingredientId)?.costPerBaseUnitPaise);
                   const overTarget = r.foodCostPct > targetFoodCostPct;
                   return (
                     <tr key={r.id} className="hover:bg-[#F8F9FA]">
@@ -526,9 +542,9 @@ export function RecipesTab({
                           })
                           .join(', ')}
                       </td>
-                      <td className="px-3 py-2.5 text-[#6B7280]">v{r.version}</td>
+                      <td className="px-3 py-2.5 text-[#6B7280]">{r.shared ? 'Shared' : 'v' + r.version}</td>
                       <td className="num px-3 py-2.5 text-right font-medium text-[#111827]">
-                        {formatRupees(r.costPerServingPaise)}
+                        {pending ? 'Cost pending' : formatRupees(r.costPerServingPaise)}
                       </td>
                       <td className="num px-3 py-2.5 text-right text-[#4B5563]">
                         {formatRupees(r.sellingPricePaise)}
@@ -541,12 +557,12 @@ export function RecipesTab({
                               : 'bg-[#EEF4FF] text-[#1D63ED]'
                           }`}
                         >
-                          {r.foodCostPct}%
+                          {pending ? '—' : r.foodCostPct + '%'}
                         </span>
                       </td>
                       <td className="num px-3 py-2.5 text-right font-semibold text-[#1D63ED]">
-                        {formatRupees(r.grossProfitPaise)}{' '}
-                        <span className="text-[11px] font-normal text-[#6B7280]">({r.marginPct}%)</span>
+                        {pending ? '—' : formatRupees(r.grossProfitPaise)}{' '}
+                        <span className="text-[11px] font-normal text-[#6B7280]">{!pending && '(' + r.marginPct + '%)'}</span>
                       </td>
                       <td className="whitespace-nowrap px-4 py-2.5 text-right">
                         <div className="inline-flex items-center gap-1.5">
@@ -560,7 +576,15 @@ export function RecipesTab({
                           <button
                             type="button"
                             onClick={async () => {
-                              await deactivateRecipe(r.id);
+                              if (r.shared) {
+                                if (!window.confirm('Stop automatic stock deductions for ' + r.menuItemName + ' on all devices?')) return;
+                                try {
+                                  await apiFetch('/api/v1/recipes/' + r.id + '?outletId=' + encodeURIComponent(r.outletId || outletId || ''), { method: 'DELETE' });
+                                } catch (error) {
+                                  onError(error instanceof Error ? error.message : 'Could not remove recipe');
+                                  return;
+                                }
+                              } else await deactivateRecipe(r.id);
                               await onRefresh();
                               onNotice(`Removed stock usage for ${r.menuItemName}`);
                             }}

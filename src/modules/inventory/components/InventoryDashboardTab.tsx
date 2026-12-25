@@ -189,14 +189,14 @@ export function InventoryDashboardTab({
 
       <section className="stock-panel">
         <header>
-          <h3>Recent stock movements</h3>
+          <h3>Recent movements on this device</h3>
           <button onClick={() => onNavigate('ledger')}>View ledger <ArrowRight /></button>
         </header>
         {!recentMovements.length ? (
           <div className="stock-empty">
             <i><ArrowsDownUp weight="duotone" size={24} /></i>
-            <div><strong>No stock movements yet</strong>
-              <p>Opening stock, purchases and sales will appear here.</p>
+            <div><strong>No movements saved on this device</strong>
+              <p>Open the ledger to check recent cloud movements.</p>
             </div>
           </div>
         ) : (

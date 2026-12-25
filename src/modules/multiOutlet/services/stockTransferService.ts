@@ -1,3 +1,4 @@
+import { transferDestination } from '../../inventory/services/transferDestination';
 import { localDb, type PosLocalDatabase } from '../../../services/offline/localDatabase';
 import { recordStockMovement } from '../../inventory/services/stockLedgerService';
 import { recordOutletAudit } from '../repositories/multiOutletRepository';
@@ -109,54 +110,57 @@ export async function dispatchTransfer(
   quantities?: Record<string, number>,
   db: PosLocalDatabase = localDb,
 ): Promise<MultiOutletTransfer> {
-  const tr = await db.moTransfers.get(transferId);
-  if (!tr) throw new Error('Transfer not found');
-  if (tr.status === 'dispatched' || tr.status === 'received' || tr.status === 'reconciled') {
-    throw new Error('Transfer already dispatched (duplicate dispatch blocked)');
-  }
-  if (tr.status !== 'approved') {
-    throw new Error(`Transfer must be approved before dispatch (current: ${tr.status})`);
-  }
-
-  for (const line of tr.lines) {
-    const qty = quantities?.[line.ingredientId] ?? line.requestedQty;
-    line.dispatchedQty = qty;
-    if (qty > 0) {
-      await recordStockMovement(
-        {
-          operationId: `tr-out-${tr.id}-${line.ingredientId}`,
-          ingredientId: line.ingredientId,
-          outletId: tr.sourceOutletId,
-          movementType: 'transfer_out',
-          quantityDelta: -qty,
-          referenceType: 'stock_transfer',
-          referenceId: tr.id,
-          reason: `Transfer ${tr.transferNumber} to ${tr.destinationOutletId}`,
-          userId: dispatchedBy,
-        },
-        db,
-      );
+  return db.transaction('rw', [db.moTransfers, db.moAuditLogs, db.invIngredients, db.invStockLedger, db.settings], async () => {
+    const tr = await db.moTransfers.get(transferId);
+    if (!tr) throw new Error('Transfer not found');
+    if (tr.status === 'dispatched' || tr.status === 'received' || tr.status === 'reconciled') {
+      throw new Error('Transfer already dispatched (duplicate dispatch blocked)');
     }
-  }
+    if (tr.status !== 'approved') {
+      throw new Error(`Transfer must be approved before dispatch (current: ${tr.status})`);
+    }
 
-  tr.status = 'dispatched';
-  tr.dispatchedBy = dispatchedBy;
-  tr.dispatchIdempotencyKey = `dispatch-${tr.id}`;
-  tr.updatedAt = new Date().toISOString();
-  await db.moTransfers.put(tr);
+    for (const line of tr.lines) {
+      const qty = quantities?.[line.ingredientId] ?? line.requestedQty;
+      if (!Number.isFinite(qty) || qty < 0 || qty > line.requestedQty) throw new Error('Invalid dispatch quantity');
+      line.dispatchedQty = qty;
+      if (qty > 0) {
+        await recordStockMovement(
+          {
+            operationId: `tr-out-${tr.id}-${line.ingredientId}`,
+            ingredientId: line.ingredientId,
+            outletId: tr.sourceOutletId,
+            movementType: 'transfer_out',
+            quantityDelta: -qty,
+            referenceType: 'stock_transfer',
+            referenceId: tr.id,
+            reason: `Transfer ${tr.transferNumber} to ${tr.destinationOutletId}`,
+            userId: dispatchedBy,
+          },
+          db,
+        );
+      }
+    }
 
-  await recordOutletAudit(
-    {
-      organizationId: tr.organizationId,
-      outletId: tr.sourceOutletId,
-      userId: dispatchedBy,
-      entityType: 'stock_transfer',
-      entityId: tr.id,
-      action: 'transfer.dispatched',
-    },
-    db,
-  );
-  return tr;
+    tr.status = 'dispatched';
+    tr.dispatchedBy = dispatchedBy;
+    tr.dispatchIdempotencyKey = `dispatch-${tr.id}`;
+    tr.updatedAt = new Date().toISOString();
+    await db.moTransfers.put(tr);
+
+    await recordOutletAudit(
+      {
+        organizationId: tr.organizationId,
+        outletId: tr.sourceOutletId,
+        userId: dispatchedBy,
+        entityType: 'stock_transfer',
+        entityId: tr.id,
+        action: 'transfer.dispatched',
+      },
+      db,
+    );
+    return tr;
+  });
 }
 
 export async function receiveTransfer(
@@ -165,63 +169,69 @@ export async function receiveTransfer(
   receipts: Array<{ ingredientId: string; receivedQty: number; damagedQty?: number }>,
   db: PosLocalDatabase = localDb,
 ): Promise<MultiOutletTransfer> {
-  const tr = await db.moTransfers.get(transferId);
-  if (!tr) throw new Error('Transfer not found');
-  if (tr.status === 'received' || tr.status === 'reconciled') {
-    throw new Error('Transfer already received (duplicate receive blocked)');
-  }
-  if (tr.status !== 'dispatched' && tr.status !== 'in_transit') {
-    throw new Error(`Transfer must be dispatched before receiving (current: ${tr.status})`);
-  }
-
-  const byIng = new Map(receipts.map((r) => [r.ingredientId, r]));
-  for (const line of tr.lines) {
-    const rec = byIng.get(line.ingredientId);
-    const receivedQty = rec?.receivedQty ?? line.dispatchedQty;
-    const damagedQty = rec?.damagedQty ?? 0;
-    if (receivedQty + damagedQty > line.dispatchedQty) {
-      throw new Error(`Received + damaged exceeds dispatched quantity for ${line.ingredientName}`);
+  return db.transaction('rw', [db.moTransfers, db.moAuditLogs, db.invIngredients, db.invStockLedger, db.settings], async () => {
+    const tr = await db.moTransfers.get(transferId);
+    if (!tr) throw new Error('Transfer not found');
+    if (tr.status === 'received' || tr.status === 'reconciled') {
+      throw new Error('Transfer already received (duplicate receive blocked)');
     }
-    line.receivedQty = receivedQty;
-    line.damagedQty = damagedQty;
-    line.missingQty = Math.max(0, line.dispatchedQty - receivedQty - damagedQty);
-
-    if (receivedQty > 0) {
-      await recordStockMovement(
-        {
-          operationId: `tr-in-${tr.id}-${line.ingredientId}`,
-          ingredientId: line.ingredientId,
-          outletId: tr.destinationOutletId,
-          movementType: 'transfer_in',
-          quantityDelta: receivedQty,
-          referenceType: 'stock_transfer',
-          referenceId: tr.id,
-          reason: `Received transfer ${tr.transferNumber} from ${tr.sourceOutletId}`,
-          userId: receivedBy,
-        },
-        db,
-      );
+    if (tr.status !== 'dispatched' && tr.status !== 'in_transit') {
+      throw new Error(`Transfer must be dispatched before receiving (current: ${tr.status})`);
     }
-  }
 
-  tr.status = 'received';
-  tr.receivedBy = receivedBy;
-  tr.receiveIdempotencyKey = `receive-${tr.id}`;
-  tr.updatedAt = new Date().toISOString();
-  await db.moTransfers.put(tr);
+    const byIng = new Map(receipts.map((r) => [r.ingredientId, r]));
+    for (const line of tr.lines) {
+      const rec = byIng.get(line.ingredientId);
+      const receivedQty = rec?.receivedQty ?? line.dispatchedQty;
+      const damagedQty = rec?.damagedQty ?? 0;
+      if (![receivedQty, damagedQty].every(q => Number.isFinite(q) && q >= 0)) throw new Error('Invalid receipt quantity');
+      if (receivedQty + damagedQty > line.dispatchedQty) {
+        throw new Error(`Received + damaged exceeds dispatched quantity for ${line.ingredientName}`);
+      }
+      line.receivedQty = receivedQty;
+      line.damagedQty = damagedQty;
+      line.missingQty = Math.max(0, line.dispatchedQty - receivedQty - damagedQty);
 
-  await recordOutletAudit(
-    {
-      organizationId: tr.organizationId,
-      outletId: tr.destinationOutletId,
-      userId: receivedBy,
-      entityType: 'stock_transfer',
-      entityId: tr.id,
-      action: 'transfer.received',
-    },
-    db,
-  );
-  return tr;
+      if (receivedQty > 0) {
+        const destination = await transferDestination(db, line.ingredientId, tr.sourceOutletId, tr.destinationOutletId);
+        const source = await db.invIngredients.get(line.ingredientId);
+        if (source?.baseUnitId !== destination.baseUnitId) throw new Error('Outlet base units must match');
+        await recordStockMovement(
+          {
+            operationId: `tr-in-${tr.id}-${line.ingredientId}`,
+            ingredientId: destination.id,
+            outletId: tr.destinationOutletId,
+            movementType: 'transfer_in',
+            quantityDelta: receivedQty,
+            referenceType: 'stock_transfer',
+            referenceId: tr.id,
+            reason: `Received transfer ${tr.transferNumber} from ${tr.sourceOutletId}`,
+            userId: receivedBy,
+          },
+          db,
+        );
+      }
+    }
+
+    tr.status = 'received';
+    tr.receivedBy = receivedBy;
+    tr.receiveIdempotencyKey = `receive-${tr.id}`;
+    tr.updatedAt = new Date().toISOString();
+    await db.moTransfers.put(tr);
+
+    await recordOutletAudit(
+      {
+        organizationId: tr.organizationId,
+        outletId: tr.destinationOutletId,
+        userId: receivedBy,
+        entityType: 'stock_transfer',
+        entityId: tr.id,
+        action: 'transfer.received',
+      },
+      db,
+    );
+    return tr;
+  });
 }
 
 export async function reconcileTransfer(

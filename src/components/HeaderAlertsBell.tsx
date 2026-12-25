@@ -188,7 +188,7 @@ export function HeaderAlertsBell({ user, syncSummary, onOpenSync }: Props) {
 
       {ask && !open && (
         <div role="dialog" aria-label="Device alerts" className="fixed right-3 top-16 z-50 w-[min(21rem,94vw)] rounded-xl border bg-white p-4 text-sm text-[#123c32] shadow-xl">
-          <strong>Get {waiter?'KOT ready':'order and kitchen'} alerts?</strong>
+          <strong>Get {waiter?'KOT ready':kitchen?'kitchen':'new order'} alerts?</strong>
           <p className="my-2">Receive notifications even when the POS tab is closed.</p>
           <button className="rounded-lg bg-[#123c32] px-4 py-2 text-white" onClick={()=>{setAsk(false);setOpen(true);void toggle()}}>Allow notifications</button>
           <button className="ml-3 p-2" onClick={()=>setAsk(false)}>Not now</button>

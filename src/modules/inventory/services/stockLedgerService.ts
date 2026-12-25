@@ -29,68 +29,69 @@ export async function recordStockMovement(
   db: PosLocalDatabase = localDb,
 ): Promise<{ entry: StockLedgerEntry; warning?: string }> {
   await db.isReady();
-
-  const existing = await db.invStockLedger.where('operationId').equals(input.operationId).first();
-  if (existing) {
-    return { entry: existing };
-  }
-
-  const ingredient = await db.invIngredients.get(input.ingredientId);
-  if (!ingredient) {
-    throw new Error(`Ingredient ${input.ingredientId} not found`);
-  }
-
-  const outletId = input.outletId || ingredient.outletId || 'default-outlet';
-  const policy = await getOutletInventoryPolicy(outletId, db);
-  const delta = roundQty(input.quantityDelta);
-  const nextBalance = roundQty(ingredient.currentStock + delta);
-
-  let warning: string | undefined;
-  if (nextBalance < 0) {
-    if (policy.negativeStockPolicy === 'strict') {
-      throw new Error(
-        `Insufficient stock for ${ingredient.name}: available ${ingredient.currentStock}, requested ${Math.abs(delta)}`,
-      );
+  return db.transaction('rw', [db.invIngredients, db.invStockLedger, db.settings], async () => {
+    const existing = await db.invStockLedger.where('operationId').equals(input.operationId).first();
+    if (existing) {
+      return { entry: existing };
     }
-    if (policy.negativeStockPolicy === 'warning') {
-      warning = `Negative stock warning for ${ingredient.name} (new balance: ${nextBalance})`;
+
+    const ingredient = await db.invIngredients.get(input.ingredientId);
+    if (!ingredient) {
+      throw new Error(`Ingredient ${input.ingredientId} not found`);
     }
-  }
 
-  const costPerUnitPaise = input.costPerUnitPaise ?? ingredient.costPerBaseUnitPaise;
-  const totalValuePaise = Math.round(Math.abs(delta) * costPerUnitPaise);
-  const now = new Date().toISOString();
+    const outletId = input.outletId || ingredient.outletId || 'default-outlet';
+    if (ingredient.outletId && ingredient.outletId !== outletId) throw new Error('Ingredient belongs to another outlet');
+    if (!Number.isFinite(input.quantityDelta)) throw new Error('Invalid movement quantity');
+    const policy = await getOutletInventoryPolicy(outletId, db);
+    const delta = roundQty(input.quantityDelta);
+    const nextBalance = roundQty(ingredient.currentStock + delta);
 
-  const entry: StockLedgerEntry = {
-    cloudPending: true,
-    id: crypto.randomUUID(),
-    operationId: input.operationId,
-    ingredientId: ingredient.id,
-    outletId,
-    location: input.location || ingredient.storageLocation || 'Main Store',
-    batchId: input.batchId,
-    movementType: input.movementType,
-    quantityDelta: delta,
-    unitId: ingredient.baseUnitId,
-    costPerUnitPaise,
-    totalValuePaise,
-    balanceAfter: nextBalance,
-    referenceType: input.referenceType,
-    referenceId: input.referenceId,
-    reason: input.reason,
-    userId: input.userId || 'pos-user',
-    createdAt: now,
-  };
+    let warning: string | undefined;
+    if (nextBalance < 0) {
+      if (policy.negativeStockPolicy === 'strict') {
+        throw new Error(
+          `Insufficient stock for ${ingredient.name}: available ${ingredient.currentStock}, requested ${Math.abs(delta)}`,
+        );
+      }
+      if (policy.negativeStockPolicy === 'warning') {
+        warning = `Negative stock warning for ${ingredient.name} (new balance: ${nextBalance})`;
+      }
+    }
 
-  await db.transaction('rw', db.invStockLedger, db.invIngredients, async () => {
+    const costPerUnitPaise = input.costPerUnitPaise ?? ingredient.costPerBaseUnitPaise;
+    const totalValuePaise = Math.round(Math.abs(delta) * costPerUnitPaise);
+    const now = new Date().toISOString();
+
+    const entry: StockLedgerEntry = {
+      cloudPending: true,
+      id: crypto.randomUUID(),
+      operationId: input.operationId,
+      ingredientId: ingredient.id,
+      outletId,
+      location: input.location || ingredient.storageLocation || 'Main Store',
+      batchId: input.batchId,
+      movementType: input.movementType,
+      quantityDelta: delta,
+      unitId: ingredient.baseUnitId,
+      costPerUnitPaise,
+      totalValuePaise,
+      balanceAfter: nextBalance,
+      referenceType: input.referenceType,
+      referenceId: input.referenceId,
+      reason: input.reason,
+      userId: input.userId || 'pos-user',
+      createdAt: now,
+    };
+
     await db.invStockLedger.put(entry);
     await db.invIngredients.update(ingredient.id, {
       currentStock: nextBalance,
       updatedAt: now,
     });
-  });
 
-  return { entry, warning };
+    return { entry, warning };
+  });
 }
 
 export async function listStockLedger(

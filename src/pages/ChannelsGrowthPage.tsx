@@ -1,3 +1,4 @@
+import { initialPanel } from '../routes/panel';
 import {pollVisible} from '../api/poll';
 import {canUseFeature} from '../routes/appRouter';
 import {BookingsPage} from './BookingsPage';
@@ -20,7 +21,7 @@ export function ChannelsGrowthPage({billingOnly=false,features,embedded=false}:{
 
   const [percentage, setPercentage] = useState(10);
   const [saving, setSaving] = useState(false);
-  const [view, setView] = useState<'plan' | 'channels' | 'guests'>(owner||has('ai')||billingOnly?'plan':'channels');
+  const [view, setView] = useState<'plan' | 'channels' | 'guests'>(() => !billingOnly && (channels||offers) && initialPanel('plan',['channels'])==='channels' ? 'channels' : owner||has('ai')||billingOnly?'plan':'channels');
   const [aggOrders, setAggOrders] = useState<any[]>([]);
   const [coupons, setCoupons] = useState<any[]>([]);
   const [sub, setSub] = useState<any>(null);

@@ -1,3 +1,4 @@
+import { initialPanel } from '../routes/panel';
 import {pollVisible} from '../api/poll';
 import { BookingSettings } from '../modules/onlineOrdering/components/BookingSettings';
 import { PageMark } from '../components/ui/PageMark';
@@ -62,7 +63,7 @@ const queueLabels: Record<QueueStatus, string> = {
 export function OnlineOrdersAdminPage() {
   const biz = useBusiness();
   const user = getSessionUser();
-  const [subTab, setSubTab] = useState<SubTab>('orders');
+  const [subTab, setSubTab] = useState<SubTab>(() => initialPanel('orders',['qr','settings']));
   const outletId = activeOutletId(user) ?? '';
   const canEdit = user?.role === 'owner' || user?.permissions.includes('edit_menu');
   const canCollect = user?.role === 'owner' || user?.permissions.includes('settle_bill');

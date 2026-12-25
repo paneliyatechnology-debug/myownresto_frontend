@@ -1,3 +1,4 @@
+import { singleSubmit } from '../../../utils/singleSubmit';
 import { useBusiness } from '../../multiOutlet/services/businessView';
 import {
   Archive,
@@ -406,7 +407,7 @@ export function IngredientsTab({
                       </td>
                       <td className="num whitespace-nowrap px-3 py-2.5 text-right">
                         <div className="font-bold text-[#111827]">
-                          {ing.currentStock} {u?.code}
+                          {ing.counted === false ? "Count pending" : `${ing.currentStock} ${u?.code ?? ""}`}
                         </div>
                         <span
                           className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${
@@ -484,7 +485,7 @@ export function IngredientsTab({
       {ingModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#111827]/40 p-4 backdrop-blur-xs">
           <form
-            onSubmit={handleSaveIngredient}
+            onSubmit={singleSubmit(handleSaveIngredient)}
             className="max-h-[90dvh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-2xl border border-[#E5E7EB] bg-white p-5 sm:p-6 shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-3">
@@ -705,7 +706,7 @@ export function IngredientsTab({
                 <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#6B7280]">
                   <FolderOpen className="h-3.5 w-3.5 text-[#1D63ED]" /> Categories ({categories.length})
                 </h4>
-                <form onSubmit={handleAddCat} className="flex gap-1.5">
+                <form onSubmit={singleSubmit(handleAddCat)} className="flex gap-1.5">
                   <input
                     value={newCat}
                     onChange={(e) => setNewCat(e.target.value)}
@@ -737,7 +738,7 @@ export function IngredientsTab({
                 <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#6B7280]">
                   <Ruler className="h-3.5 w-3.5 text-[#1D63ED]" /> Units ({units.length})
                 </h4>
-                <form onSubmit={handleAddUnit} className="grid grid-cols-2 gap-2">
+                <form onSubmit={singleSubmit(handleAddUnit)} className="grid grid-cols-2 gap-2">
                   <input
                     value={unitForm.code}
                     onChange={(e) => setUnitForm({ ...unitForm, code: e.target.value })}

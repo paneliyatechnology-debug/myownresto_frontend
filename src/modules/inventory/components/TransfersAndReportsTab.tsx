@@ -1,10 +1,11 @@
+import { singleSubmit } from '../../../utils/singleSubmit';
 import {
   ArrowsLeftRight as ArrowLeftRight,
   DownloadSimple as Download,
   Sliders,
 } from '@phosphor-icons/react';
 import React, { useEffect, useMemo, useState } from 'react';
-import { apiFetch, formatRupees } from '../../../api/client';
+import { apiFetch, formatRupees, getSessionUser } from '../../../api/client';
 import { FieldLabel } from '../../../components/FormField';
 import { SelectDropdown } from '../../../components/SelectDropdown';
 import { localDb } from '../../../services/offline/localDatabase';
@@ -57,7 +58,7 @@ export function TransfersAndReportsTab({
 }: Props) {
   const [outlets, setOutlets] = useState<Array<{ id: string; name: string; code: string }>>([]);
   const [srcOutlet, setSrcOutlet] = useState(outletId || '');
-  const [destOutlet, setDestOutlet] = useState('central-kitchen');
+  const [destOutlet, setDestOutlet] = useState('');
   const [trfIngId, setTrfIngId] = useState(ingredients[0]?.id || '');
   const [trfQty, setTrfQty] = useState('10');
   const [trfNotes, setTrfNotes] = useState('');
@@ -71,7 +72,9 @@ export function TransfersAndReportsTab({
   }, [policy.defaultFoodCostTargetPct, policy.nearExpiryDays]);
 
   useEffect(() => {
+    if (mode !== 'transfers') return;
     let active = true;
+    const tenantId = getSessionUser()?.tenantId;
     Promise.all([
       apiFetch<Array<{ id: string; name: string; code?: string; outletCode?: string }>>('/api/v1/outlets').catch(() => []),
       localDb.moOutlets.toArray().catch(() => []),
@@ -79,13 +82,11 @@ export function TransfersAndReportsTab({
       if (!active) return;
       const merged = new Map<string, { id: string; name: string; code: string }>();
       for (const o of localList) {
+        if (remoteList.length || !tenantId || o.tenantId !== tenantId) continue;
         merged.set(o.id, { id: o.id, name: o.name, code: o.outletCode || 'OUTLET' });
       }
       for (const o of remoteList) {
         merged.set(o.id, { id: o.id, name: o.name, code: o.code || o.outletCode || 'OUTLET' });
-      }
-      if (!merged.has('central-kitchen')) {
-        merged.set('central-kitchen', { id: 'central-kitchen', name: 'Central Kitchen', code: 'CK-01' });
       }
       if (outletId && !merged.has(outletId)) {
         merged.set(outletId, { id: outletId, name: 'Current Outlet', code: 'MAIN-01' });
@@ -103,7 +104,7 @@ export function TransfersAndReportsTab({
     return () => {
       active = false;
     };
-  }, [outletId]);
+  }, [outletId, mode]);
 
   const activeIngredients = useMemo(
     () => ingredients.filter((i) => i.status === 'active'),
@@ -132,6 +133,7 @@ export function TransfersAndReportsTab({
     try {
       const ing = activeIngredients.find((i) => i.id === activeTrfIngId);
       if (!ing) throw new Error('Please add an Ingredient in the Ingredients tab first');
+      if (!outlets.some(o => o.id === destOutlet)) throw new Error('Select an available destination outlet');
       if (activeSrcOutlet === destOutlet) throw new Error('Source and Destination outlets must be different');
       const qty = Number(trfQty);
       if (!Number.isFinite(qty) || qty <= 0) {
@@ -161,7 +163,7 @@ export function TransfersAndReportsTab({
   if (mode === 'transfers') {
     return (
       <div className="space-y-4">
-        <form onSubmit={handleCreateTransfer} className="app-card space-y-3 p-4 sm:p-5">
+        <form onSubmit={singleSubmit(handleCreateTransfer)} className="app-card space-y-3 p-4 sm:p-5">
           <div className="flex items-center justify-between">
             <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#6B7280]">
               <ArrowLeftRight className="h-3.5 w-3.5 text-[#1D63ED]" /> Create Stock Transfer
@@ -173,10 +175,11 @@ export function TransfersAndReportsTab({
               </span>
             )}
           </div>
+          {outlets.length === 1 && <p role="status">A second outlet is needed to transfer stock. Check outlet access or connect another outlet.</p>}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <FieldLabel label="Source Outlet" required>
               <SelectDropdown
-                ariaLabel="Source Outlet"
+                ariaLabel="Source Outlet" disabled={!!outletId}
                 value={activeSrcOutlet}
                 onChange={setSrcOutlet}
                 options={outlets.map((o) => ({ value: o.id, label: o.name, badge: o.code }))}
@@ -188,7 +191,8 @@ export function TransfersAndReportsTab({
                 ariaLabel="Destination Outlet"
                 value={destOutlet}
                 onChange={setDestOutlet}
-                options={outlets.map((o) => ({ value: o.id, label: o.name, badge: o.code }))}
+                placeholder="Select another outlet"
+                options={outlets.filter(o => o.id !== activeSrcOutlet).map((o) => ({ value: o.id, label: o.name, badge: o.code }))}
               />
             </FieldLabel>
 
@@ -233,7 +237,7 @@ export function TransfersAndReportsTab({
             />
             <button
               type="submit"
-              disabled={activeIngredients.length === 0}
+              disabled={!destOutlet || activeIngredients.length === 0}
               className="app-primary text-xs"
             >
               Create Draft Transfer
@@ -329,7 +333,7 @@ export function TransfersAndReportsTab({
                             </button>
                           </>
                         )}
-                        {t.status === 'in_transit' && (
+                        {(t.status === 'in_transit' || t.status === 'partially_received') && (
                           <button
                             type="button"
                             onClick={async () => {
@@ -422,7 +426,7 @@ export function TransfersAndReportsTab({
             <Sliders className="h-3.5 w-3.5 text-[#1D63ED]" /> Outlet Inventory Policy
           </h3>
           <span className="num text-xs font-semibold text-[#6B7280]">
-            {ledger.length} total ledger movements
+            {ledger.length} ledger movements on this device
           </span>
         </div>
 

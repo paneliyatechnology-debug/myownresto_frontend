@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { planTableSwitch } from './tableSwitch';
+import { obsoleteHolds, planTableSwitch } from './tableSwitch';
 import type { HeldOrder, TableInfo } from '../../types/pos';
 
 const empty = { selectedTableId:'', activeOrderId:null, collabOrderId:null, hasItems:false };
@@ -26,4 +26,12 @@ it('matches the target table and its current order before resuming a shortcut', 
   const other = {...held,tableId:'T1'};
   expect(planTableSwitch(empty,running,[stale,other]).held).toBeUndefined();
   expect(planTableSwitch(empty,running,[stale,held]).held).toBe(held);
+});
+
+it('retires only confirmed free table shortcuts for this outlet, preserving local drafts', () => {
+  const shortcut = {...held, outletId:'a'};
+  const holds = [shortcut, {...shortcut,liveOrderId:null}, {...shortcut,outletId:'b'}];
+  expect(obsoleteHolds(holds, [running], 'a')).toEqual([]);
+  expect(obsoleteHolds(holds, [free], 'a')).toEqual([]);
+  expect(obsoleteHolds(holds, [{...free,activeOrderId:null}], 'a')).toEqual([shortcut]);
 });

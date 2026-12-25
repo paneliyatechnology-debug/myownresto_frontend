@@ -1,3 +1,5 @@
+import { singleSubmit } from '../../../utils/singleSubmit';
+import { initialPanel } from '../../../routes/panel';
 import { downloadInvoice } from '../../../utils/invoicePdf';
 import { DatePicker } from '../../../components/DatePicker';
 import {
@@ -109,7 +111,7 @@ export function PurchasingTab({
   onError,
 }: Props) {
   const [downloading, setDownloading] = useState(false);
-  const [section, setSection] = useState<SectionTab>('orders');
+  const [section, setSection] = useState<SectionTab>(() => initialPanel('orders',['suppliers']));
   const [search, setSearch] = useState('');
 
   // Modal states
@@ -143,6 +145,7 @@ export function PurchasingTab({
   const supMap = useMemo(() => new Map(suppliers.map((s) => [s.id, s])), [suppliers]);
   const ingMap = useMemo(() => new Map(ingredients.map((i) => [i.id, i])), [ingredients]);
   const unitMap = useMemo(() => new Map(units.map((u) => [u.id, u])), [units]);
+  const invoiceOrders = purchaseOrders.filter(po => po.status !== 'cancelled');
   const poMap = useMemo(() => new Map(purchaseOrders.map((p) => [p.id, p])), [purchaseOrders]);
 
   const activeSupplierId = poSupplierId && supMap.has(poSupplierId) ? poSupplierId : (suppliers[0]?.id || '');
@@ -452,11 +455,11 @@ export function PurchasingTab({
   const handleCreateInvoice = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const po = purchaseOrders.find((p) => p.id === (invPoId || purchaseOrders[0]?.id));
+      const po = invoiceOrders.find((p) => p.id === (invPoId || invoiceOrders[0]?.id));
       if (!po) throw new Error('Create a Purchase Order first before recording an invoice');
       await createPurchaseInvoice({
         outletId,
-        invoiceNumber: invNum || `INV-${Date.now().toString().slice(-5)}`,
+        invoiceNumber: invNum || `INV-${crypto.randomUUID().slice(0, 12)}`,
         supplierId: po.supplierId,
         purchaseOrderId: po.id,
         invoiceDate: new Date().toISOString().slice(0, 10),
@@ -1136,7 +1139,7 @@ export function PurchasingTab({
       {supplierModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C1C1E]/40 p-4 backdrop-blur-xs">
           <form
-            onSubmit={handleSaveSupplier}
+            onSubmit={singleSubmit(handleSaveSupplier)}
             className="w-full max-w-lg space-y-4 rounded-[24px] border border-[#E5E5EA] bg-white p-6 shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-[#E5E5EA] pb-3">
@@ -1239,7 +1242,7 @@ export function PurchasingTab({
       {poModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C1C1E]/40 p-4 backdrop-blur-xs">
           <form
-            onSubmit={handleCreatePo}
+            onSubmit={singleSubmit(handleCreatePo)}
             className="max-h-[90dvh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-[24px] border border-[#E5E5EA] bg-white p-6 shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-[#E5E5EA] pb-3">
@@ -1443,7 +1446,7 @@ export function PurchasingTab({
       {grnPo && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C1C1E]/40 p-4 backdrop-blur-xs">
           <form
-            onSubmit={handleSubmitGrn}
+            onSubmit={singleSubmit(handleSubmitGrn)}
             className="max-h-[90dvh] w-full max-w-3xl space-y-4 overflow-y-auto rounded-[24px] border border-[#E5E5EA] bg-white p-6 shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-[#E5E5EA] pb-3">
@@ -1601,7 +1604,7 @@ export function PurchasingTab({
       {invoiceModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C1C1E]/40 p-4 backdrop-blur-xs">
           <form
-            onSubmit={handleCreateInvoice}
+            onSubmit={singleSubmit(handleCreateInvoice)}
             className="w-full max-w-md space-y-4 rounded-[24px] border border-[#E5E5EA] bg-white p-6 shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-[#E5E5EA] pb-3">
@@ -1622,11 +1625,11 @@ export function PurchasingTab({
               <FieldLabel label="Purchase Order" required>
                 <SelectDropdown
                   ariaLabel="Purchase Order"
-                  value={invPoId || purchaseOrders[0]?.id || ''}
+                  value={invPoId || invoiceOrders[0]?.id || ''}
                   onChange={setInvPoId}
                   placeholder="No Purchase Orders yet"
                   disabled={purchaseOrders.length === 0}
-                  options={purchaseOrders.map((po) => ({
+                  options={invoiceOrders.map((po) => ({
                     value: po.id,
                     label: `${po.poNumber} · ${supMap.get(po.supplierId)?.name || ''}`.trim(),
                     badge: formatRupees(po.totalPaise),
@@ -1673,7 +1676,7 @@ export function PurchasingTab({
       {payingInvoice && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C1C1E]/40 p-4 backdrop-blur-xs">
           <form
-            onSubmit={handleRecordPayment}
+            onSubmit={singleSubmit(handleRecordPayment)}
             className="w-full max-w-sm space-y-4 rounded-[24px] border border-[#E5E5EA] bg-white p-6 shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-[#E5E5EA] pb-3">

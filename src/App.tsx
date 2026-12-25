@@ -138,7 +138,7 @@ function Router() {
     <Suspense fallback={<PageLoading />}>
       <BillingGate onUser={setUser} showHistory={resolvedRoute.route.id === 'subscription'} key={user.tenantId+user.id} user={user}>{licensed=>{
         if(!APP_ROUTES.some(route=>canAccessRoute(route.id,licensed)))return <main className="p-6">No features are assigned to your role on this plan. Contact your owner. <button className="underline" onClick={()=>{logoutSession();location.assign('/login')}}>Sign out</button></main>;
-        return <Workspace user={licensed} setUser={setUser} activeNav={resolvedRoute.route} routeSearch={routeSearch}/>;
+        return <Workspace user={licensed} setUser={setUser} activeNav={canAccessRoute(resolvedRoute.route.id,licensed) ? resolvedRoute.route : getDefaultAllowedRoute(licensed)} routeSearch={routeSearch}/>;
       }}</BillingGate>
     </Suspense>
   );

@@ -82,7 +82,7 @@ export function findRouteByPath(pathname: string): AppRouteMeta | undefined {
 
 // Each entry lists alternative task permissions. A menu restriction never grants a task.
 export const featurePermissions:Record<string,string[]>={
-  home:['view_reports','create_order','settle_bill'],
+  home:['view_reports'],
   pos:['create_order','settle_bill'], orders:['settle_bill','view_reports'],
   online_orders:['create_order','settle_bill'], kds:['update_kds'],
   menu:['edit_menu'], tables:['manage_outlets','edit_menu'], inventory:['manage_stock'],
@@ -111,7 +111,7 @@ export function canAccessRoute(routeId: AppRouteId, user: SessionUser | null): b
 export function getDefaultAllowedRoute(user: SessionUser | null): AppRouteMeta {
   const posRoute = APP_ROUTES.find((r) => r.id === 'pos' && canAccessRoute('pos', user));
   if (posRoute) return posRoute;
-  const allowed = APP_ROUTES.find((r) => r.id !== 'home' && canAccessRoute(r.id, user));
+  const allowed = APP_ROUTES.find((r) => canAccessRoute(r.id, user));
   return allowed || APP_ROUTES[0];
 }
 

@@ -1,3 +1,5 @@
+import { singleSubmit } from '../utils/singleSubmit';
+import { rupeesInput } from '../utils/rupeesInput';
 import { PageMark } from '../components/ui/PageMark';
 import { localDay } from '../utils/calendar';
 import { DatePicker } from '../components/DatePicker';
@@ -106,8 +108,12 @@ export function ExpensesPage() {
 
   const handleAddExpense = async (e: React.FormEvent) => {
     e.preventDefault();
-    const amountPaise = Math.round(Number(form.amountRupees) * 100);
-    const gstPaise = Math.max(0, Math.round((Number(form.gstRupees) || 0) * 100));
+    const amountPaise = rupeesInput(form.amountRupees);
+    const gstPaise = rupeesInput(form.gstRupees || '0');
+    if (!Number.isFinite(gstPaise)) {
+      toast.error('Enter GST in rupees with up to two decimal places');
+      return;
+    }
     if (!Number.isFinite(amountPaise) || amountPaise <= 0) {
       toast.error('Enter a valid expense amount greater than 0');
       return;
@@ -245,7 +251,7 @@ export function ExpensesPage() {
       {/* Split Layout: Quick Add Form + Ledger */}
       <div className="expense-layout">
         <form
-          onSubmit={handleAddExpense}
+          onSubmit={singleSubmit(handleAddExpense)}
           className="space-y-3 rounded-xl border border-[#E5E7EB] bg-white p-4"
         >
           <div className="flex items-center gap-2 text-sm font-semibold text-[#111827]">

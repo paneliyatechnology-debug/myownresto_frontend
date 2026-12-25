@@ -12,7 +12,7 @@ function serveApk(directory: string): Connect.NextHandleFunction {
       return;
     }
     // Do not fall back to the SPA's HTML if the Android package is missing.
-    readFile(resolve(directory, 'downloads', apkName)).then(bytes => {
+    readFile(resolve(directory, 'downloads', 'MyOwnResto-Flutter.apk')).then(bytes => {
       res.writeHead(200, {
         'Content-Type': 'application/vnd.android.package-archive',
         'Content-Disposition': 'attachment; filename="' + apkName + '"',

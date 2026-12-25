@@ -1,3 +1,5 @@
+import { CashSessions, Hierarchy, StaffTasks, OutletLedger, Reconciliation } from './components/AppPanels';
+import { AppDirectory } from './components/AppDirectory';
 import { desktopApp } from './services/desktop';
 import { recoverSaleJournals } from './services/offline/syncQueueRepository';
 import { SiteLogo } from './components/SiteLogo';
@@ -75,6 +77,10 @@ import {
 
 import { PageLoading } from './components/PageLoading';
 import { pages } from './routes/pages';
+
+const APP_TABS = [
+  ['pos', 'Billing'], ['orders', 'Orders'], ['kds', 'Kitchen'], ['reports', 'Reports'],
+] as const;
 
 const ROUTE_ICONS: Record<AppRouteId, typeof Receipt> = {
   home: House,
@@ -156,14 +162,28 @@ export default function Workspace({ user, setUser, activeNav, routeSearch }: Wor
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [navQuery, setNavQuery] = useState('');
   const [folded, setFolded] = useState<string[]>([]);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(
+    () => localStorage.getItem('pos:sidebar:compact') === 'true',
+  );
+  const sidebar = useRef<HTMLElement>(null);
+  useEffect(() => {
+    localStorage.setItem('pos:sidebar:compact', String(sidebarCollapsed));
+  }, [sidebarCollapsed]);
+  const revealSection = (section: string) => {
+    setFolded(previous => previous.includes(section)
+      ? previous.filter(value => value !== section)
+      : previous);
+  };
+  useEffect(() => {
+    revealSection(activeNav.section);
+  }, [tab, activeNav.section]);
   const navDialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (!mobileNavOpen) return;
     const drawer = navDialog.current;
     if (!drawer) return;
     const desktop = window.matchMedia('(min-width: 1280px)');
-    const close = () => setMobileNavOpen(false);
+    const close = () => { setNavQuery(''); setMobileNavOpen(false); };
     drawer.showModal();
     desktop.addEventListener('change', close);
     return () => {
@@ -338,6 +358,12 @@ export default function Workspace({ user, setUser, activeNav, routeSearch }: Wor
   const links = visibleRoutes.filter((route) =>
     (view.label(route.id, route.label) + ' ' + view.section(route.section) + ' ' + route.label + (route.id === 'home' ? ' Dashboard' : '')).toLowerCase().includes(query));
 
+  const panel = new URLSearchParams(routeSearch).get('panel');
+  const appTabs = APP_TABS.flatMap(([id, label]) => {
+    const route = visibleRoutes.find(item => item.id === id);
+    return route ? [{ route, label, Icon: ROUTE_ICONS[id] }] : [];
+  });
+  const moreActive = mobileNavOpen || !appTabs.some(({ route }) => route.id === tab);
   const kitchenOnly = tab === 'kds' && !APP_ROUTES.some(r => r.id !== 'kds' && canAccessRoute(r.id, user));
   const signOut = () => {
     logoutSession();
@@ -345,44 +371,62 @@ export default function Workspace({ user, setUser, activeNav, routeSearch }: Wor
     navigateTo(LOGIN_PATH, true);
   };
 
+  const activeFolded = folded.includes(activeNav.section);
+  useEffect(() => {
+    if (query || unavailable) return;
+    const root = mobileNavOpen ? navDialog.current : sidebar.current;
+    const active = root?.querySelector<HTMLElement>('[aria-current="page"]');
+    active?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [tab, mobileNavOpen, sidebarCollapsed, activeFolded, query, unavailable, business]);
+
+  const openPage = (item: AppRouteMeta) => {
+    revealSection(item.section);
+    setNavQuery('');
+    setMobileNavOpen(false);
+    navigateTo(item.path);
+  };
+
   const sidebarBody = (compact: boolean) => (
     <>
       <div className="station-brand">
         <SiteLogo workspace compact={compact} />
-        <button aria-label="Close navigation" className="ml-auto xl:hidden" onClick={() => setMobileNavOpen(false)}>
+        <button aria-label="Close navigation" className="ml-auto xl:hidden" onClick={() => { setNavQuery(''); setMobileNavOpen(false); }}>
           <X size={19} />
         </button>
       </div>
       {!compact && (
         <label className="station-find">
           <MagnifyingGlass size={17} />
-          <input type="search" aria-label="Find a page" placeholder="Find a page" value={navQuery}
+          <input type="search" aria-label="Find a page" placeholder="Find a page…" value={navQuery}
             onChange={(e) => setNavQuery(e.target.value)} onKeyDown={(e) => {
-              if (e.key === 'Escape') setNavQuery('');
-              if (e.key === 'Enter' && links.length === 1) {
-                navigateTo(links[0].path);
-                setMobileNavOpen(false);
+              if (e.key === 'Escape' && navQuery) {
+                e.preventDefault();
+                e.stopPropagation();
                 setNavQuery('');
+              }
+              if (e.key === 'Enter' && links.length === 1) {
+                e.preventDefault();
+                openPage(links[0]);
               }
             }} />
         </label>
       )}
       <nav aria-label="Restaurant workspace" className="station-nav">
-        {!links.length && <p className="p-3 text-sm">No matching pages</p>}
+        {!links.length && <p className="station-empty" role="status">No matching pages</p>}
         {NAV_SECTIONS.map((section) => {
           const items = links.filter((item) => item.section === section);
           if (!items.length) return null;
-          const operations = section === 'Operations';
-          const open = compact || Boolean(query) || !folded.includes(section);
+          const shortcuts = section === 'Operations';
+          const open = shortcuts || compact || Boolean(query) || !folded.includes(section);
           return (
             <div className="station-group" key={section}>
-              {!compact && !operations && (
-                <button aria-expanded={open} className="station-section" disabled={Boolean(query)}
+              {!compact && !shortcuts && (
+                <button aria-expanded={open} className="station-section" type="button" disabled={Boolean(query)}
                   onClick={() => setFolded((prev) => open ? [...prev, section] : prev.filter((v) => v !== section))}>
                   {view.section(section)}<CaretDown size={13} />
                 </button>
               )}
-              {open && <div className={operations ? 'station-launch' : 'station-links'}>
+              {open && <div className={shortcuts && !compact ? 'station-links station-shortcuts' : 'station-links'}>
                 {items.map((item) => {
                   const Icon = ROUTE_ICONS[item.id];
                   const label = view.label(item.id, item.label);
@@ -393,11 +437,9 @@ export default function Workspace({ user, setUser, activeNav, routeSearch }: Wor
                       onClick={(e) => {
                         if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
                         e.preventDefault();
-                        navigateTo(item.path);
-                        setMobileNavOpen(false);
-                        setNavQuery('');
+                        openPage(item);
                       }}>
-                      <Icon weight={tab === item.id ? 'fill' : 'regular'} />
+                      <Icon aria-hidden weight={tab === item.id ? 'fill' : 'duotone'} />
                       {!compact && <span>{label}</span>}
                     </a>
                   );
@@ -409,7 +451,7 @@ export default function Workspace({ user, setUser, activeNav, routeSearch }: Wor
       </nav>
       {tab !== 'orders' && canAccessRoute('orders', user) && (
         <button className="station-running" aria-label="Running orders" title="Running orders"
-          onClick={() => { setMobileNavOpen(false); navigateTo('/orders?view=running'); }}>
+          onClick={() => { setNavQuery(''); setMobileNavOpen(false); navigateTo('/orders?view=running'); }}>
           <Clock size={18} />
           {!compact && <>Running orders <ArrowUpRight size={16} className="ml-auto" /></>}
         </button>
@@ -428,14 +470,16 @@ export default function Workspace({ user, setUser, activeNav, routeSearch }: Wor
     <MotionConfig reducedMotion="user">
     <div className="workspace" data-screen={tab}>
       <Toaster position="top-right" />
-      {!kitchenOnly && <aside className={`station-sidebar hidden xl:flex ${sidebarCollapsed ? 'is-compact' : ''}`}>
+      {!kitchenOnly && <aside ref={sidebar} className={`station-sidebar hidden xl:flex ${sidebarCollapsed ? 'is-compact' : ''}`}>
         {sidebarBody(sidebarCollapsed)}
       </aside>}
       {!kitchenOnly && mobileNavOpen && (
         <dialog ref={navDialog} aria-label="Navigation" className="station-drawer"
-          onCancel={() => setMobileNavOpen(false)}
-          onClick={e => { if (e.target === e.currentTarget) setMobileNavOpen(false); }}>
-          <aside className="station-sidebar flex">{sidebarBody(false)}</aside>
+          onCancel={() => { setNavQuery(''); setMobileNavOpen(false); }}
+          onClick={e => { if (e.target === e.currentTarget) { setNavQuery(''); setMobileNavOpen(false); } }}>
+          <AppDirectory routes={visibleRoutes} user={user} icons={ROUTE_ICONS} open={openPage}
+            close={() => setMobileNavOpen(false)} logout={signOut}
+            sync={() => { setMobileNavOpen(false); setSyncDrawerOpen(true); }} />
         </dialog>
       )}
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
@@ -483,7 +527,7 @@ export default function Workspace({ user, setUser, activeNav, routeSearch }: Wor
             </div>}
           </div>
         </header>
-        <main key={tab} className="station-main">
+        <main key={tab + (panel ?? '')} className="station-main">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={`${tab}-${outletEpoch}`}
@@ -504,17 +548,17 @@ export default function Workspace({ user, setUser, activeNav, routeSearch }: Wor
                 {tab === 'tables' && !redirect && <TablesAdminPage />}
                 {tab === 'inventory' && <InventoryPage />}
                 {tab === 'crm' && <CrmReportsPage />}
-                {tab === 'accounting' && <AccountingPage />}
+                {tab === 'accounting' && (panel==='cash'?<CashSessions outlet={currentOutletId}/>:panel==='outlet-ledger'?<OutletLedger/>:panel==='reconcile'?<Reconciliation/>:<AccountingPage />)}
                 {tab === 'reports' && <ReportsPage />}
                 {tab === 'expenses' && <ExpensesPage />}
-                {tab === 'multi_outlet' && <MultiOutletPage />}
+                {tab === 'multi_outlet' && (panel==='hierarchy'?<Hierarchy/>:<MultiOutletPage />)}
                 {tab === 'bookings' && <pages.BookingsPage/>}
                 {tab === 'kiosk' && <pages.KioskPage/>}
                 {tab === 'cloud_backup' && <pages.CloudPage/>}
                 {tab === 'growth' && <ChannelsGrowthPage key={[user.role,...user.permissions,...user.planFeatures||[]].join()} features={user.planFeatures} />}
                 {tab === 'subscription' && <SubscriptionPage />}
                 {tab === 'settings' && <SettingsPage />}
-                {tab === 'staff' && <SettingsPage section="staff" />}
+                {tab === 'staff' && (panel==='tasks'?<StaffTasks/>:<SettingsPage section="staff" />)}
                 {tab === 'roles' && <RolesPermissionsPage user={user} />}
               </Suspense>
               </PageIconContext.Provider>
@@ -523,6 +567,28 @@ export default function Workspace({ user, setUser, activeNav, routeSearch }: Wor
         </main>
       </div>
 
+      {!kitchenOnly && (
+        <nav className="app-tabs" aria-label="Quick navigation">
+          {appTabs.map(({ route, label, Icon }) => (
+            <a key={route.id} href={route.path}
+              aria-current={route.id === tab && !mobileNavOpen ? 'page' : undefined}
+              onClick={event => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+                event.preventDefault();
+                if (route.id !== tab) openPage(route);
+                else event.currentTarget.closest('.workspace')?.querySelector('.station-main')?.scrollTo({ top: 0 });
+              }}>
+              <Icon size={23} weight={route.id === tab ? 'fill' : 'regular'} />
+              {label}
+            </a>
+          ))}
+          <button type="button" aria-haspopup="dialog" aria-expanded={mobileNavOpen}
+            data-active={moreActive} onClick={() => setMobileNavOpen(true)}>
+            <SquaresFour size={23} weight={moreActive ? 'fill' : 'regular'} />
+            More
+          </button>
+        </nav>
+      )}
       <SyncDrawer
         open={syncDrawerOpen}
         onClose={() => setSyncDrawerOpen(false)}

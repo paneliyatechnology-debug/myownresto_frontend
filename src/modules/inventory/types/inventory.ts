@@ -44,6 +44,7 @@ export interface Ingredient {
   baseUnitId: string;
   purchaseUnitId: string;
   conversionFactor: number; // 1 purchaseUnit = conversionFactor baseUnits
+  counted?: boolean;
   currentStock: number; // in baseUnit
   reservedStock: number;
   minimumStock: number;
@@ -72,6 +73,7 @@ export interface RecipeIngredientLine {
 }
 
 export interface Recipe {
+  shared?: boolean;
   id: string;
   outletId?: string;
   menuItemId: string;

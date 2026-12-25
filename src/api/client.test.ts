@@ -139,6 +139,16 @@ describe('apiFetch auth refresh & unauthorized handling', () => {
     expect(fetchMock).toHaveBeenCalledTimes(8);
   });
 
+  it('combines concurrent equivalent filters without changing the sent URL or grouping different arrays', async () => {
+    const send = vi.fn(async () => Response.json([]));
+    vi.stubGlobal('fetch', send);
+    const path = '/api/v1/orders?';
+    await Promise.all(['view=history&limit=20', 'limit=20&view=history', 'id=1&id=2', 'id=2&id=1']
+      .map(query => apiFetch(path + query)));
+    expect(send).toHaveBeenCalledTimes(3);
+    expect(send).toHaveBeenCalledWith(expect.stringContaining('view=history&limit=20'), expect.anything());
+  });
+
   it('drops failed reads and accepts empty delete responses', async () => {
     const fetchMock = vi.fn()
       .mockRejectedValueOnce(new Error('offline'))

@@ -4,6 +4,7 @@ import type { Ingredient } from '../types/inventory';
 import { roundQty } from './unitConversionService';
 
 interface StockRow {
+  counted?: boolean;
   id: string;
   outletId: string;
   sku: string | null;
@@ -77,7 +78,7 @@ export async function syncStockBatch(outletId: string, db: PosLocalDatabase) {
         minimumStock: 0, maximumStock: 0, taxRatePct: 0, storageLocation: 'Main Store', trackingMode: 'standard',
         ...item, id: row.id, outletId, name: row.name, sku: row.sku || item?.sku || row.id.slice(0, 8),
         baseUnitId, costPerBaseUnitPaise: row.costPerUnitPaise, reorderLevel: row.reorderLevel,
-        currentStock: roundQty(row.balance), status: row.isActive === false ? 'archived' : 'active',
+        counted: row.counted, currentStock: roundQty(row.balance), status: row.isActive === false ? 'archived' : 'active',
         createdAt: row.createdAt, updatedAt: row.updatedAt, cloudPending: false,
       };
     });

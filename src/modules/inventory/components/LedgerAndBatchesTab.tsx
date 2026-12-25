@@ -1,3 +1,4 @@
+import { singleSubmit } from '../../../utils/singleSubmit';
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -7,7 +8,7 @@ import {
   Trash as Trash2,
 } from '@phosphor-icons/react';
 import React, { useEffect, useMemo, useState } from 'react';
-import { formatRupees } from '../../../api/client';
+import { activeOutletId, apiFetch, formatRupees } from '../../../api/client';
 import { FieldLabel } from '../../../components/FormField';
 import { Pagination, usePagination } from '../../../components/Pagination';
 import { SelectDropdown } from '../../../components/SelectDropdown';
@@ -134,9 +135,37 @@ export function LedgerAndBatchesTab({
     }
   }, [selectedWstIng, selectedWstBaseUnit, effectiveWstUnitId, wstQty, unitMap]);
 
+  type Movement = Pick<StockLedgerEntry, 'id' | 'ingredientId' | 'outletId' | 'createdAt' | 'movementType'> & {
+    deltaQty: number;
+    reason: string | null;
+  };
+  const outlet = activeOutletId();
+  const [remote, setRemote] = useState<Movement[]>([]);
+  const [localOnly, setLocalOnly] = useState(false);
+  useEffect(() => {
+    if (mode !== 'ledger' || !outlet) return;
+    let active = true;
+    setLocalOnly(!navigator.onLine);
+    if (navigator.onLine) {
+      apiFetch<Movement[]>('/api/v1/inventory/movements?outletId=' + encodeURIComponent(outlet))
+        .then(rows => { if (active) setRemote(rows.filter(row => row.outletId === outlet)); })
+        .catch(() => { if (active) setLocalOnly(true); });
+    }
+    return () => { active = false; };
+  }, [mode, outlet, ledger]);
+  const combined = useMemo(() => {
+    const ids = new Set(ledger.map(row => row.id));
+    const extra = remote.filter(row => row.outletId === outlet && !ids.has(row.id)).map(row => ({
+      ...row, quantityDelta: row.deltaQty, reason: row.reason ?? '',
+      unitId: ingMap.get(row.ingredientId)?.baseUnitId ?? '',
+      balanceAfter: null, totalValuePaise: null,
+    }));
+    return [...ledger, ...extra].sort((a,b) => b.createdAt.localeCompare(a.createdAt));
+  }, [ledger, remote, outlet, ingMap]);
+
   const filteredLedger = useMemo(() => {
     const q = ledgerSearch.trim().toLowerCase();
-    return ledger.filter((l) => {
+    return combined.filter((l) => {
       if (typeFilter !== 'all' && l.movementType !== typeFilter) return false;
       if (!q) return true;
       const ingName = (ingMap.get(l.ingredientId)?.name || '').toLowerCase();
@@ -146,7 +175,7 @@ export function LedgerAndBatchesTab({
         l.movementType.toLowerCase().includes(q)
       );
     });
-  }, [ledger, typeFilter, ledgerSearch, ingMap]);
+  }, [combined, typeFilter, ledgerSearch, ingMap]);
   const ledgerPages = usePagination(filteredLedger, `${typeFilter}|${ledgerSearch}`);
 
   const handleSelectAdjIng = (nextId: string) => {
@@ -168,16 +197,18 @@ export function LedgerAndBatchesTab({
       const targetId = selectedAdjIng?.id;
       if (!targetId) throw new Error('Add an active ingredient first');
       const counted = Number(countedQty);
-      if (!Number.isFinite(counted) || counted < 0) {
+      if (!countedQty.trim() || !Number.isFinite(counted) || counted < 0) {
         throw new Error('Counted quantity must be zero or greater');
       }
       await createStockAdjustment({
         ingredientId: targetId,
         countedQty: counted,
+        expectedStock: selectedAdjIng?.currentStock,
         reason: adjReason,
         notes: adjNotes.trim() || undefined,
       });
       setAdjNotes('');
+      setCountedQty("");
       onNotice('Stock adjustment recorded in immutable ledger');
       await onRefresh();
     } catch (err) {
@@ -199,6 +230,7 @@ export function LedgerAndBatchesTab({
         reason: wstReason.trim() || wstType,
       });
       setWstReason('');
+      setWstQty('');
       setWstBatchId('');
       onNotice('Wastage recorded in stock ledger');
       await onRefresh();
@@ -232,7 +264,7 @@ export function LedgerAndBatchesTab({
         <div className="grid gap-4 lg:grid-cols-2">
           {/* Stock Adjustment Form */}
           <form
-            onSubmit={handleAdjust}
+            onSubmit={singleSubmit(handleAdjust)}
             className={`app-card space-y-3 p-4 sm:p-5 ${
               focusAction === 'adjust' ? 'ring-2 ring-[#1D63ED]/30 border-[#1D63ED]' : ''
             }`}
@@ -332,7 +364,7 @@ export function LedgerAndBatchesTab({
 
           {/* Wastage Form */}
           <form
-            onSubmit={handleWastage}
+            onSubmit={singleSubmit(handleWastage)}
             className={`app-card space-y-3 p-4 sm:p-5 ${
               focusAction === 'wastage' ? 'order-first ring-2 ring-[#27654f]/20 border-[#27654f]' : ''
             }`}
@@ -578,6 +610,9 @@ export function LedgerAndBatchesTab({
           </div>
         </div>
 
+        <p className="px-4 py-2 text-xs text-slate-600">
+          {localOnly ? 'Cloud history unavailable. Showing saved movements.' : 'Saved movements plus up to 200 recent cloud entries. A dash means historical details are unavailable.'}
+        </p>
         {filteredLedger.length === 0 ? (
           <div className="p-10 text-center text-xs text-[#6B7280]">
             No ledger movements match your filter.
@@ -627,10 +662,10 @@ export function LedgerAndBatchesTab({
                         </span>
                       </td>
                       <td className="num whitespace-nowrap px-3 py-2.5 text-right text-[#4B5563]">
-                        {m.balanceAfter} {unitCode}
+                        {m.balanceAfter == null ? '—' : `${m.balanceAfter} ${unitCode}`}
                       </td>
                       <td className="num whitespace-nowrap px-3 py-2.5 text-right font-medium text-[#111827]">
-                        {formatRupees(m.totalValuePaise)}
+                        {m.totalValuePaise == null ? '—' : formatRupees(m.totalValuePaise)}
                       </td>
                       <td className="px-4 py-2.5 text-[#6B7280]">{m.reason}</td>
                     </tr>

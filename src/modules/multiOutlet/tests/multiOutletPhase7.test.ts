@@ -285,6 +285,9 @@ describe('Phase 7 — Multi-Outlet, Isolation, Transfers, Inheritance & Consolid
       db,
     );
     expect(rec.lines[0].missingQty).toBe(50);
+    expect((await db.invIngredients.get(paneer.id))?.currentStock).toBe(1000);
+    const destination = await db.invIngredients.where('outletId').equals(outletB.id).first();
+    expect(destination).toMatchObject({ sku: paneer.sku, currentStock: 900, cloudPending: true });
 
     // Duplicate receive blocked
     await expect(receiveTransfer(tr.id, 'user-owner', [], db)).rejects.toThrow('duplicate');

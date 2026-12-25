@@ -1,3 +1,4 @@
+import { initialPanel } from '../routes/panel';
 import {usePlanFeature} from '../PlanFeatures';
 import { PageMark } from '../components/ui/PageMark';
 import { BusinessType } from '../modules/multiOutlet/components/BusinessType';
@@ -32,7 +33,7 @@ type Overview = { byOutlet: OutletPerformanceRow[]; pendingTransfers: number };
 type Hierarchy = { brands: Brand[]; outlets: ServerOutlet[]; terminals: OutletTerminal[] };
 
 export function MultiOutletPage() {
-  const [tab, setTab] = useState<MoTab>('dashboard');
+  const [tab, setTab] = useState<MoTab>(() => initialPanel('dashboard',['outlets','transfers','terminals','audit']));
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [saving, setSaving] = useState(false);
   const [brands, setBrands] = useState<Brand[]>([]);

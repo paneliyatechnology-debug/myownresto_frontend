@@ -1,3 +1,4 @@
+import { singleSubmit } from '../../../utils/singleSubmit';
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -331,7 +332,7 @@ export function CashShiftsTab({
       {openModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#111827]/40 p-4 backdrop-blur-xs">
           <form
-            onSubmit={handleOpenShift}
+            onSubmit={singleSubmit(handleOpenShift)}
             className="w-full max-w-sm space-y-4 rounded-2xl border border-[#E5E7EB] bg-white p-6 shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-3">
@@ -389,7 +390,7 @@ export function CashShiftsTab({
       {moveModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#111827]/40 p-4 backdrop-blur-xs">
           <form
-            onSubmit={handleCashMove}
+            onSubmit={singleSubmit(handleCashMove)}
             className="w-full max-w-sm space-y-4 rounded-2xl border border-[#E5E7EB] bg-white p-6 shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-3">
@@ -448,7 +449,7 @@ export function CashShiftsTab({
       {closeTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#111827]/40 p-4 backdrop-blur-xs">
           <form
-            onSubmit={handleCloseShift}
+            onSubmit={singleSubmit(handleCloseShift)}
             className="w-full max-w-md space-y-4 rounded-2xl border border-[#E5E7EB] bg-white p-6 shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-3">

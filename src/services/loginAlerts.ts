@@ -6,7 +6,7 @@ import { checkDevice, pushInstructions, toggleDevice } from './staffAlerts';
 export function alertAccess(user: SessionUser) {
   const head = user.role === 'owner' || user.role === 'manager';
   const orders = head && canAccessRoute('orders',user);
-  const kitchen = (head || user.role === 'kitchen') && canAccessRoute('kds',user);
+  const kitchen = user.role === 'kitchen' && canAccessRoute('kds',user);
   const waiter = user.role === 'waiter' && canAccessRoute('pos',user) && user.permissions.includes('create_order');
   const scope = [user.tenantId,activeOutletId(user),user.id].join(':');
   return {orders,kitchen,waiter,scope};

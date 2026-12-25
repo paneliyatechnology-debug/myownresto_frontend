@@ -1,4 +1,5 @@
 import './kds.css';
+import { pollVisible } from '../api/poll';
 import { PageMark } from '../components/ui/PageMark';
 import { prepTotals } from '../utils/prepTotals';
 import { localDay } from '../utils/calendar';
@@ -110,6 +111,7 @@ export function KdsPage() {
       if (request === loadId.current) setKots(data);
     } catch (e) {
       if (request === loadId.current) setError(e instanceof Error ? e.message : 'Failed to load KDS');
+      return false;
     }
   };
 
@@ -119,14 +121,23 @@ export function KdsPage() {
       auth: socketAuth(activeOutletId()),
     });
     // Load after subscribing so a ticket arriving during sign-in cannot be lost.
-    const fallback = window.setTimeout(() => { if (!socket.connected) void loadKots(); }, 1200);
-    const reconcile = window.setInterval(() => {
-      if (!socket.connected && !document.hidden) {
-        void loadKots();
-        if (!socket.active) socket.connect();
+    let missed = false;
+    const refreshBoard = async () => {
+      if (document.hidden || !navigator.onLine) {
+        missed = true;
+        return;
       }
+      missed = false;
+      const ok = await loadKots();
+      if (ok === false) missed = true;
+      return ok;
+    };
+    const fallback = window.setTimeout(() => { if (!socket.connected) void refreshBoard(); }, 1200);
+    const stopReconcile = pollVisible(async () => {
+      if (!socket.active) socket.connect();
+      if (!socket.connected || missed) return refreshBoard();
     }, 15000);
-    socket.on('connect', () => { window.clearTimeout(fallback); void loadKots(); });
+    socket.on('connect', () => { window.clearTimeout(fallback); void refreshBoard(); });
     // Combine a burst of tickets into one board read and one chime.
     let incoming: number | undefined;
     socket.on('kot.created', (kot: KotCard) => {
@@ -135,7 +146,7 @@ export function KdsPage() {
         incoming = window.setTimeout(() => {
           incoming = undefined;
           playNewOrderChime();
-          void loadKots();
+          void refreshBoard();
         }, 120);
       }
     });
@@ -147,7 +158,7 @@ export function KdsPage() {
     return () => {
       ++loadId.current;
       window.clearTimeout(fallback);
-      window.clearInterval(reconcile);
+      stopReconcile();
       window.clearTimeout(incoming);
       socket.disconnect();
     };
@@ -269,15 +280,15 @@ export function KdsPage() {
             onClick={loadKots}
             className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E5EA] bg-[#F2F2F7] px-4 py-1.5 text-xs font-semibold text-[#1C1C1E] transition hover:bg-[#E5E5EA]"
           >
-            <RefreshCw className="h-3.5 w-3.5 text-[#0066CC]" /> Refresh Board
+            <RefreshCw className="h-3.5 w-3.5 text-[#0066CC]" /> Refresh
           </button>
         </div>
       </header>
       <div className="kitchen-filters">
-        <div className="switch-set">
+        <div className="kds-stages" role="group" aria-label="Ticket status">
           {(['all', ...statuses, 'served'] as const).map((status) => (
-            <button key={status} aria-pressed={statusFilter === status} onClick={() => setStatusFilter(status)}>
-              {status === 'all' ? <span className="ticket-label">All<span> tickets</span></span> : status}
+            <button key={status} data-filter={status} aria-pressed={statusFilter === status} onClick={() => setStatusFilter(status)}>
+              {status === 'all' ? 'Active' : status}
               <span>
                 {status === 'all'
                   ? outstanding
@@ -354,13 +365,13 @@ export function KdsPage() {
                   className="cook-ticket" data-stage={stage} data-void={kot.isVoidKot}>
                   <header>
                     <div className="kot-band">
-                      <span>{stage}</span>
+                      <span>{kot.isVoidKot ? 'Void KOT' : stage}</span>
                       <b>{kot.kitchenStation}</b>
                       {stage !== 'served' && <time data-late={stage === 'preparing' && mins >= 12}><Clock size={15}/>{mins}m</time>}
                     </div>
                     <strong>{destination}</strong>
                     {tableName && tableCode && tableName !== tableCode && <small>{tableCode}</small>}
-                    {kot.isVoidKot && <b>VOID KOT</b>}
+                    {kot.isVoidKot && <b>{stage}</b>}
                     {kot.paymentMode === 'test' && <b>TEST</b>}
                     <small className="kot-count">{quantity} {quantity === 1 ? 'item' : 'items'}</small>
                   </header>
@@ -374,8 +385,7 @@ export function KdsPage() {
                       <button disabled={stage === 'served'} aria-pressed={!!it.struckOff}
                         onClick={() => strikeItem(kot.id, it.orderItemId)}>
                         <b>{it.quantity}×</b>
-                        <span>{it.isVoid && 'VOID '}{it.itemName}{it.variantName && ' · ' + it.variantName}
-                          {it.notes && <em>{it.notes}</em>}
+                        <span><span className="kot-item-name">{it.isVoid && 'VOID '}{it.itemName}{it.variantName && ' · ' + it.variantName}</span>{it.notes && <em>{it.notes}</em>}
                         </span>
                         <i aria-hidden="true">{it.struckOff ? '✓' : ''}</i>
                       </button>
@@ -390,7 +400,7 @@ export function KdsPage() {
                     {open ? <><CaretUp/> Show less</> : <><CaretDown/> Show {totalItems - limit} more</>}
                     <span>{struckCount}/{totalItems} checked</span>
                   </button>}
-                  <div className="cook-meter" aria-label={struckCount + ' of ' + totalItems + ' items checked'}>
+                  <div className="cook-meter" hidden={!struckCount} aria-label={struckCount + ' of ' + totalItems + ' items checked'}>
                     <div style={{width: progressPct + '%'}} />
                   </div>
                   <footer>

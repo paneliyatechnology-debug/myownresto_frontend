@@ -1,3 +1,5 @@
+import { SalesSnapshot } from '../components/AppPanels';
+import { initialPanel } from '../routes/panel';
 import { PageMark } from '../components/ui/PageMark';
 import { localDay } from '../utils/calendar';
 import { DatePicker } from '../components/DatePicker';
@@ -77,7 +79,7 @@ export function ReportsPage() {
         .replace('spoilage, spill, and kitchen wastage', 'stock losses') : description };
     }), [biz.retail, biz.tables, biz.pickupLabel]);
   const [search, setSearch] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<'ALL' | ReportCategory>('ALL');
+  const [selectedCategory, setSelectedCategory] = useState<'ALL' | ReportCategory>(() => initialPanel('ALL',['Sales','GST']));
   const [activeReportId, setActiveReportId] = useState<string | null>(null);
   const activeReport = catalog.find(report => report.id === activeReportId);
   const [reportPins, setReportPins] = useState<Record<string, string[]>>({});
@@ -423,8 +425,9 @@ export function ReportsPage() {
         </div>
       </div>
 
+      <div hidden={selectedCategory!=='ALL' || !!search.trim()}><MobileSummary/></div>
       <div className="section-layout">
-        <SectionNav label="Report categories" current={selectedCategory} onSelect={setSelectedCategory}
+        <SectionNav label="Report categories"  current={selectedCategory} onSelect={setSelectedCategory}
           items={[{ id: 'ALL' as const, label: 'All reports', badge: catalog.length },
             ...REPORT_CATEGORIES.map((category) => ({ id: category, label: category }))]} />
         <div className="section-content space-y-4">
@@ -529,4 +532,15 @@ export function ReportsPage() {
       </div>
     </div>
   );
+}
+
+function MobileSummary(){
+  const [mobile,setMobile]=useState(()=>window.matchMedia('(max-width:1279px)').matches);
+  useEffect(()=>{
+    const media=window.matchMedia('(max-width:1279px)');
+    const update=()=>setMobile(media.matches);
+    media.addEventListener('change',update);
+    return ()=>media.removeEventListener('change',update);
+  },[]);
+  return mobile?<SalesSnapshot/>:null;
 }

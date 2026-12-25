@@ -18,3 +18,13 @@ export function planTableSwitch(current: CurrentBill, table: TableInfo | undefin
     !table.activeOrderId && !held;
   return { held, assignCart, park: saved || (current.hasItems && !assignCart) };
 }
+
+// Only server-backed shortcuts can be retired from authoritative floor data.
+// An offline draft may legitimately exist on a table the server sees as free.
+export function obsoleteHolds(held: HeldOrder[], tables: TableInfo[], outletId: string) {
+  return held.filter(h => {
+    if (!h.liveOrderId || h.outletId !== outletId || h.orderType !== 'dine_in') return false;
+    const table = tables.find(t => t.id === h.tableId);
+    return table?.status === 'free' && table.activeOrderId === null;
+  });
+}

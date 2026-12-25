@@ -1,3 +1,4 @@
+import { localDb } from '../../../services/offline/localDatabase';
 import { Check, ClipboardText as ClipboardCheck, ArrowCounterClockwise as RotateCcw, MagnifyingGlass as Search } from '@phosphor-icons/react';
 import { useMemo, useState } from 'react';
 import { formatRupees } from '../../../api/client';
@@ -57,7 +58,7 @@ export function StockAuditTab({
     return ingredients
       .filter((i) => i.status === 'active' && counts[i.id] !== undefined && counts[i.id].trim() !== '')
       .map((i) => {
-        const counted = Math.max(0, Number(counts[i.id]));
+        const counted = Number(counts[i.id]);
         const diff = Number((counted - i.currentStock).toFixed(3));
         return {
           ingredient: i,
@@ -75,14 +76,16 @@ export function StockAuditTab({
     if (changedItems.length === 0) return;
     setPosting(true);
     try {
-      for (const entry of changedItems) {
-        await createStockAdjustment({
-          ingredientId: entry.ingredient.id,
-          countedQty: entry.counted,
-          reason,
-          notes: notes.trim() || 'Physical stock audit reconciliation',
-        });
-      }
+      await localDb.transaction('rw', [localDb.invIngredients, localDb.invAdjustments, localDb.invStockLedger, localDb.settings], async () => {
+        for (const entry of changedItems) {
+          const latest = await localDb.invIngredients.get(entry.ingredient.id);
+          if (latest?.currentStock !== entry.ingredient.currentStock) throw new Error('Stock changed. Refresh before posting the count.');
+          await createStockAdjustment({
+            ingredientId: entry.ingredient.id, countedQty: entry.counted, reason,
+            notes: notes.trim() || 'Physical stock audit reconciliation',
+          });
+        }
+      });
       setCounts({});
       setNotes('');
       onNotice(`Posted ${changedItems.length} stock audit adjustment(s)`);

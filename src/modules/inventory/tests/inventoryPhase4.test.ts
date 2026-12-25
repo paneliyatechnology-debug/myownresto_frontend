@@ -587,8 +587,15 @@ describe('Phase 4 Restaurant Inventory, Recipe, Stock Ledger & Purchasing', () =
       },
       db,
     );
+    await expect(receiveStockTransfer(trf.id, undefined, db)).rejects.toThrow('Dispatch');
     await dispatchStockTransfer(trf.id, db);
     expect((await db.invIngredients.get(rice.id))?.currentStock).toBe(1250);
+    const partial = await receiveStockTransfer(trf.id, { 'tl-1': 400 }, db);
+    expect(partial.status).toBe('partially_received');
+    expect((await db.invIngredients.get(destRice.id))?.currentStock).toBe(400);
+    await expect(receiveStockTransfer(trf.id, { 'tl-1': 1101 }, db)).rejects.toThrow('remaining');
+    await dispatchStockTransfer(trf.id, db);
+    await receiveStockTransfer(trf.id, undefined, db);
     await receiveStockTransfer(trf.id, undefined, db);
     expect((await db.invIngredients.get(destRice.id))?.currentStock).toBe(1500);
 

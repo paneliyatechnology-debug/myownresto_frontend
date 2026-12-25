@@ -16,6 +16,8 @@ import './dropdowns.css';
 import './service.css';
 import './register-responsive.css';
 import './station-responsive.css';
+import './sidebar.css';
+import './app-layout.css';
 import { observeViewport } from './utils/viewport';
 import { registerPosServiceWorker } from './services/offline/swRegistration';
 

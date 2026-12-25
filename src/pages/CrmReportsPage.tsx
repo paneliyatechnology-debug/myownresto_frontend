@@ -1,3 +1,4 @@
+import { initialPanel } from '../routes/panel';
 import { PageMark } from '../components/ui/PageMark';
 import { SectionNav } from '../components/ui/SectionNav';
 import { ChartPie, Users, Wallet, Ticket } from '@phosphor-icons/react';
@@ -10,7 +11,7 @@ import { LoyaltyAndWalletTab } from '../modules/crm/components/LoyaltyAndWalletT
 type CrmSubTab = 'dashboard' | 'customers' | 'loyalty' | 'campaigns';
 
 export function CrmReportsPage() {
-  const [subTab, setSubTab] = useState<CrmSubTab>('dashboard');
+  const [subTab, setSubTab] = useState<CrmSubTab>(() => initialPanel('dashboard',['customers','loyalty','campaigns']));
 
   return (
     <div className="space-y-4">

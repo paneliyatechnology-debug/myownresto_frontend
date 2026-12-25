@@ -106,7 +106,7 @@ it('keeps subscription history available to owners only across plans', () => {
 
 describe('Superadmin features intersect staff permissions',()=>{
   const matrix=[
-    ['home','home','create_order'],['pos','pos','create_order'],['orders','orders','settle_bill'],
+    ['home','home','view_reports'],['pos','pos','create_order'],['orders','orders','settle_bill'],
     ['kds','kds','update_kds'],['online_orders','online_orders','create_order'],['menu','menu','edit_menu'],
     ['tables','tables','manage_outlets'],['inventory','inventory','manage_stock'],['loyalty','crm','view_reports'],
     ['accounting','accounting','view_reports'],['reports','reports','view_reports'],['expenses','expenses','view_reports'],
@@ -122,4 +122,15 @@ describe('Superadmin features intersect staff permissions',()=>{
     expect(canAccessRoute(id,{...user,permissions:[]})).toBe(false);
     expect(canAccessRoute(id,{...user,planFeatures:[]})).toBe(false);
   });
+});
+
+it('requires financial permission even for direct dashboard and report URLs', () => {
+  for (const user of [kitchenUser, {...kitchenUser, role:'waiter', permissions:['create_order']},
+      {...kitchenUser, role:'cashier', permissions:['create_order','settle_bill']}]) {
+    for(const id of ['home','reports','accounting','expenses'] as const){
+      const route=APP_ROUTES.find(r=>r.id===id)!;
+      expect(canAccessRoute(id,user)).toBe(false);
+      expect(resolveAppRoute(route.path,user)).toMatchObject({route:{id:user.role==='kitchen'?'kds':'pos'}});
+    }
+  }
 });

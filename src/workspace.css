@@ -21,57 +21,7 @@
 }
 .workspace :focus-visible { outline: 2px solid #c77849; outline-offset: 2px; --tw-ring-color: transparent }
 .workspace :is(input,textarea,select):focus-visible { outline: 2px solid #43867055; outline-offset: 0; border-color: var(--jade) }
-.station-sidebar {
-  width: 232px;
-  flex: none;
-  flex-direction: column;
-  background: #fff6e6; border-right: 1px solid var(--line);
-  color: var(--pine);
-  transition: width .18s ease;
-}
-.station-brand,.station-user,.station-find,.station-nav a,.station-section,.station-tools,.station-bar,.station-title,.service-clock {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.station-brand { padding: 14px 16px; color: var(--pine); font: 800 16px var(--headline); letter-spacing: -.7px }
-.station-user > span { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 12px; background: #ffb783; color: #20382f }
-.station-find { margin: 0 15px 16px; border: 1px solid var(--line); border-radius: 9px; padding: 9px 12px; background: white; color: var(--muted); font-size: 12px }
-.station-find input { min-width: 0; width: 100%; background: none; color: var(--pine) }
-.station-find input::placeholder { color: var(--muted) }
-.station-find:focus-within { border-color: #ffb783 }
-.station-find input:focus-visible { outline: none; box-shadow: none }
-.station-nav { overflow-y: auto; flex: 1; padding: 0 14px 14px; scrollbar-width: thin; scrollbar-color: #ffffff30 transparent }
-.station-group + .station-group { margin-top: 13px }
-.station-section { width: 100%; justify-content: space-between; color: #716652; padding: 6px 10px 7px; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.15px }
-.station-section[aria-expanded=false] svg { transform: rotate(-90deg) }
-.station-nav a { padding: 9px 11px; font-size: 13px; font-weight: 500; line-height: 18px; border-radius: 9px }
-.station-nav a svg { width: 16px; height: 16px; color: var(--jade); flex: none }
-.station-nav a:hover,.station-user button:hover { background: #ffe7ce; color: var(--pine) }
-.station-nav a[aria-current] { background: var(--pine); color: white; font-weight: 700 }
-.station-nav a[aria-current] svg { color: #ffb783 }
-.station-launch { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px }
-.station-launch a {
-  flex-direction: column; justify-content: center; gap: 4px; padding: 8px 2px;
-  font-size: 11px; text-align: center; overflow-wrap: anywhere;
-  border: 1px solid var(--line); background: white; border-radius: 13px; font-weight: 650;
-}
-.station-launch a svg { width: 18px; height: 18px }
-.station-launch a:last-child:nth-child(odd) { grid-column: 1 / -1; flex-direction: row; padding-block: 8px }
-.station-running { display: flex; align-items: center; gap: 8px; margin: 10px 14px; padding: 11px; border-radius: 10px; background: var(--pine); color: #fff6e6; font-size: 13px; font-weight: 600 }
-.station-running:hover { background: var(--jade) }
-.is-compact .station-running { justify-content: center }
-.station-user { padding: 15px 18px; border-top: 1px solid var(--line); font-size: 13px }
-.station-user > span { background: #d2e7ce; border-radius: 50%; font-weight: 700 }
-.station-user div { flex: 1; min-width: 0 }
-.station-user strong { display: block; text-overflow: ellipsis; overflow: hidden; white-space: nowrap }
-.station-user small { color: var(--muted); text-transform: capitalize }
-.station-user button { padding: 8px; border-radius: 8px }
-.station-sidebar.is-compact { width: 70px }
-.is-compact :is(.station-brand,.station-user,.station-nav a) { justify-content: center; padding-inline: 0 }
-.is-compact .station-nav { padding-inline: 12px }
-.is-compact .station-launch { grid-template-columns: 1fr }
-.is-compact .station-group + .station-group { border-top: 1px solid #ffffff20; padding-top: 8px; margin-top: 8px }
+.station-tools,.station-bar,.station-title,.service-clock { display: flex; align-items: center; gap: 10px }
 .station-bar { height: 55px; flex: none; border-bottom: 1px solid var(--line); background: white; padding: 0 22px; position: relative; z-index: 30 }
 .station-title { color: var(--muted); font-size: 13px; min-width: 0 }
 .station-title h1 { font: 700 16px var(--headline); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.4px }
@@ -144,9 +94,6 @@
   .station-tools [data-tour="outlet-switcher"] > div > button { background: var(--soft); border-color: #d6e7dc; border-radius: 11px; padding: 9px 13px }
 }
 
-.station-nav { scrollbar-color: #d7cab6 transparent }
-.station-running svg { color: #ffb783 }
-.station-launch a:not([aria-current]):nth-child(2n) svg { color: var(--clay) }
 .station-bar:not(.cook-bar) { background: #fffef9; box-shadow: 0 2px 8px #38251406 }
 .station-bar > .station-tool { background: var(--pine); color: white; border-radius: 11px }
 .station-bar > .station-tool:hover { background: var(--jade) }

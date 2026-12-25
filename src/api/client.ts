@@ -97,6 +97,17 @@ function notifyUnauthorized() {
   }
 }
 
+// Build a stable key without rewriting the actual URL or reordering repeated values.
+function readKey(url: string, headers: Headers) {
+  const split = url.indexOf('?');
+  if (split >= 0) {
+    const params = new URLSearchParams(url.slice(split + 1));
+    params.sort();
+    url = url.slice(0, split) + '?' + params.toString();
+  }
+  return JSON.stringify([url, Array.from(headers.entries())]);
+}
+
 // Only share work while a read is running. Completed responses are never cached.
 const pendingReads = new Map<string, Promise<unknown>>();
 const refreshes = new Map<string, Promise<string | null>>();
@@ -258,7 +269,7 @@ export async function apiFetch<T>(
   if (method !== 'GET' || Object.keys(options).some((key) => key !== 'headers' && key !== 'method')) {
     return request();
   }
-  const key = JSON.stringify([url, Array.from(headers.entries())]);
+  const key = readKey(url, headers);
   const active = pendingReads.get(key);
   if (active) return structuredClone(await active) as T;
 

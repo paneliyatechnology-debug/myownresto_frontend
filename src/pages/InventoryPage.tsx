@@ -1,3 +1,5 @@
+import { sharedRecipes } from '../modules/inventory/services/sharedRecipes';
+import { initialPanel } from '../routes/panel';
 import { PageMark } from '../components/ui/PageMark';
 import { useBusiness } from '../modules/multiOutlet/services/businessView';
 import { refreshOutletStock } from '../modules/inventory/services/cloudStockService';
@@ -145,7 +147,7 @@ export function InventoryPage() {
   const biz = useBusiness();
   const outletId = activeOutletId() || 'default-outlet';
 
-  const [tab, setTab] = useState<InvTab>('dashboard');
+  const [tab, setTab] = useState<InvTab>(() => initialPanel('dashboard', ['suppliers']) === 'suppliers' ? 'purchasing' : initialPanel<InvTab>('dashboard', TABS.map(t=>t.id)));
   const [ingAction, setIngAction] = useState<'add' | null>(null);
   const [poAction, setPoAction] = useState<'new_po' | 'new_supplier' | null>(null);
   const [opsFocus, setOpsFocus] = useState<'adjust' | 'wastage' | null>(null);
@@ -256,6 +258,7 @@ export function InventoryPage() {
       setPolicy(pol);
       setShifts(shiftList);
 
+      let dishes = cachedMenu.items;
       if (cachedMenu.items.length > 0) {
         setMenuItems(cachedMenu.items);
       } else if (getToken()) {
@@ -265,9 +268,13 @@ export function InventoryPage() {
         ]);
         if (remoteItems.length > 0) {
           await saveMenuCache(outletId, remoteCats, remoteItems).catch(() => undefined);
+          dishes = remoteItems;
           setMenuItems(remoteItems);
         }
       }
+      const shared = await sharedRecipes(outletId, dishes, ings, uList, pol.defaultFoodCostTargetPct);
+      const sharedIds = new Set(shared.map(r => r.menuItemId));
+      setRecipes([...shared, ...rcps.filter(r => !sharedIds.has(r.menuItemId))]);
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Failed to load inventory data');
     } finally {

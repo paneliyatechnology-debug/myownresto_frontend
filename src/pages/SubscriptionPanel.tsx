@@ -1,3 +1,4 @@
+import { initialPanel } from '../routes/panel';
 import { downloadInvoice } from '../utils/invoicePdf';
 import {SubscriptionBuyer} from './SubscriptionBuyer';
 import { lazy, Suspense, useContext, useEffect, useState } from 'react';
@@ -66,7 +67,7 @@ export function BillingHistory() {
 }
 
 export function SubscriptionPage() {
-  const [view, setView] = useState(() => new URLSearchParams(location.search).has('manage') ? 'manage' : 'payments');
+  const [view, setView] = useState(() => new URLSearchParams(location.search).has('manage') ? 'manage' : initialPanel('payments',['manage','plans','buyer']));
   const [opened, setOpened] = useState(view === 'manage');
   const select = (next: string) => {
     setPage(0);

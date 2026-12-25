@@ -116,20 +116,15 @@ export async function openCashShift(
     throw new Error('An open cash shift already exists for this outlet. Close it first.');
   }
 
-  if (getToken()) {
-    try {
-      const created = await apiFetch<any>('/api/v1/shifts/open', {
-        method: 'POST',
-        body: JSON.stringify({
-          openingPaise: Math.round(params.openingPaise),
-          outletId: params.outletId,
-        }),
-      });
-      return normalizeServerShift(created);
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : '';
-      if (msg.toLowerCase().includes('already exists')) throw e;
-    }
+  if (getToken() && navigator.onLine) {
+    const created = await apiFetch<any>('/api/v1/shifts/open', {
+      method: 'POST',
+      body: JSON.stringify({
+        openingPaise: Math.round(params.openingPaise),
+        outletId: params.outletId,
+      }),
+    });
+    return normalizeServerShift(created);
   }
 
   const localSession = await openCashDrawerSession(

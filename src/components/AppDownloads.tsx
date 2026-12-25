@@ -6,7 +6,7 @@ import { AndroidLogo, AppleLogo, Copy, DownloadSimple, LinuxLogo, WindowsLogo, t
 import { QRCodeSVG } from 'qrcode.react';
 import { installHere, installState } from '../services/installPrompt';
 
-const androidVersion = '2.7.6';
+const androidVersion = '2.10.4';
 const packages: [string,Icon,string,string][] = [
   ['Windows',WindowsLogo,'64-bit · Setup EXE','MyOwnResto-Setup.exe'],
   ['Linux',LinuxLogo,'Ubuntu / Debian · 64-bit','myownresto-amd64.deb'],

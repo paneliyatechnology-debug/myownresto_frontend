@@ -1,3 +1,6 @@
+import { singleSubmit } from '../utils/singleSubmit';
+import { rupeesInput } from '../utils/rupeesInput';
+import { initialPanel } from '../routes/panel';
 import { readOutletLedger } from '../modules/accounting/services/outletLedger';
 import { PageMark } from '../components/ui/PageMark';
 import { DatePicker } from '../components/DatePicker';
@@ -74,7 +77,7 @@ const NAV_TABS: Array<{ id: AccTab; label: string }> = [
 ];
 
 export function AccountingPage() {
-  const [tab, setTab] = useState<AccTab>('overview');
+  const [tab, setTab] = useState<AccTab>(() => initialPanel('overview',['journals','coa','trial_balance','reports']));
   const [loading, setLoading] = useState(true);
   const [newJeOpen, setNewJeOpen] = useState(false);
 
@@ -104,7 +107,7 @@ export function AccountingPage() {
 
   const [expForm, setExpForm] = useState({
     category: 'Utilities',
-    amountRupees: '500',
+    amountRupees: '',
     gstRupees: '0',
     description: '',
   });
@@ -195,14 +198,14 @@ export function AccountingPage() {
     if (submitting) return;
     setErr(null);
     setMsg(null);
-    const amountPaise = Math.round(Number(expForm.amountRupees) * 100);
-    const gstPaise = Math.round(Number(expForm.gstRupees || 0) * 100);
+    const amountPaise = rupeesInput(expForm.amountRupees);
+    const gstPaise = rupeesInput(expForm.gstRupees || '0');
     if (!Number.isFinite(amountPaise) || amountPaise <= 0) {
       setErr('Expense amount must be greater than ₹0.00');
       return;
     }
     if (!Number.isFinite(gstPaise) || gstPaise < 0) {
-      setErr('Input GST cannot be negative');
+      setErr('Enter non-negative GST with up to two decimal places');
       return;
     }
     const sessionUser = getSessionUser();
@@ -219,7 +222,7 @@ export function AccountingPage() {
         description: expForm.description.trim() || expForm.category,
         autoPost: true,
       });
-      setExpForm({ ...expForm, description: '' });
+      setExpForm({ ...expForm, description: '', amountRupees: '', gstRupees: '0' });
       setMsg('Expense posted to double-entry ledger');
       void syncEngine.syncNow();
       await load();
@@ -754,7 +757,7 @@ export function AccountingPage() {
                       Automatically posts a balanced double-entry journal to Utilities &amp; Cash Drawer
                     </p>
                   </div>
-                  <form onSubmit={handleCreateExpense} className="grid items-end gap-3 sm:grid-cols-2 poswide:grid-cols-5">
+                  <form onSubmit={singleSubmit(handleCreateExpense)} className="grid items-end gap-3 sm:grid-cols-2 poswide:grid-cols-5">
                     <FieldLabel label="Expense Category" required>
                       <input
                         value={expForm.category}

@@ -1,0 +1,132 @@
+.app-tabs { display:none }
+
+@media screen and (max-width:1279px) {
+  .workspace { --paper:#f6f7f3; --line:#dde4dd; background:var(--paper) }
+  .workspace .station-bar {
+    background:#0b392e; border:0; color:white; padding-inline:10px;
+  }
+  .workspace .station-title h1, .workspace .station-title > svg { color:#fff }
+  .workspace .station-bar > button[aria-label="Open navigation"] {
+    color:#f8da93; background:#ffffff12; border:1px solid #ffffff20; border-radius:12px;
+  }
+  .workspace .station-tools :is(.service-clock,.station-sum) { color:#fff }
+  .workspace .station-tools > button, .workspace .station-tools > div > button,
+  .workspace .station-tools [data-tour] > div > button {
+    background:#fff; color:#103e32; border-radius:12px;
+  }
+  .workspace .station-page { background:var(--paper) }
+  .workspace .station-page .page-heading h2 { font:750 22px/1.2 var(--headline); letter-spacing:-.7px }
+  .workspace .register .order-shortcut {
+    background:#074b36; border-radius:24px; box-shadow:0 4px 12px #0b392e14;
+    margin-bottom:6px; padding:8px 12px; gap:6px;
+  }
+  .workspace .order-shortcut > span:last-child {
+    border-radius:18px; background:#f8d98c; color:#143d30; padding:7px 11px;
+    font:750 14px var(--headline);
+  }
+  .workspace .order-shortcut > span:first-child > span:first-child { background:transparent; color:#ffdf91 }
+  .workspace .bill-dock { border-radius:22px 22px 0 0 }
+  .workspace .app-tabs {
+    display:flex; order:-1; flex:none; width:78px; flex-direction:column;
+    align-items:stretch; gap:6px; overflow:auto; padding:12px 5px;
+    background:white; border-right:1px solid var(--line);
+  }
+  .app-tabs :is(a,button) {
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    flex:none; gap:3px; min-height:60px; color:#55675f;
+    font:600 11px/1.3 var(--headline); border-radius:17px;
+    transition:background-color .15s,color .15s;
+  }
+  .app-tabs :is(a:active,button:active) { background:#e9f4ec }
+  .app-tabs :is([aria-current=page],[data-active=true]) {
+    color:#074932; background:#e1f1e8; font-weight:800;
+  }
+  .app-tabs svg { box-sizing:content-box; padding:5px 14px; border-radius:20px }
+  .app-tabs :is([aria-current=page],[data-active=true]) svg { color:#f9da92; background:#074932 }
+  .workspace .station-drawer { width:min(480px,100vw) }
+  .station-drawer .station-nav .station-links {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px;
+  }
+  .station-drawer .station-nav .station-links a {
+    flex-direction:column; justify-content:center; gap:6px; padding:10px 5px;
+    text-align:center; font-size:12px; min-height:70px; line-height:1.25;
+    border:1px solid #dce5de; border-radius:14px; overflow-wrap:anywhere;
+  }
+  .station-drawer .station-links a:not([aria-current]) { background:white }
+  .station-drawer .station-sidebar a[aria-current]::after { display:none }
+  .station-drawer .station-sidebar { background:#f6f7f3 }
+  .station-drawer .station-nav a svg { width:22px; height:22px }
+}
+@media screen and (max-width:599px), screen and (max-width:1279px) and (max-height:339px) {
+  .workspace { flex-direction:column }
+  .workspace .app-tabs {
+    order:1; flex-direction:row; width:100%; gap:0; padding:4px 4px calc(4px + env(safe-area-inset-bottom));
+    border:0; border-top:1px solid var(--line);
+  }
+  .app-tabs :is(a,button) { flex:1; min-width:0; min-height:54px; gap:2px; font-size:clamp(10px,2.9vw,12px) }
+  .app-tabs :is([aria-current=page],[data-active=true]) { background:transparent }
+  [data-keyboard] .workspace .app-tabs { display:none }
+  .workspace .station-drawer { width:100vw }
+  .workspace .station-bar { padding-inline:6px }
+}
+
+@media screen and (max-width:1279px) {
+  .workspace .dish-grid:not(.dish-list) .dish {
+    border-radius:16px; box-shadow:0 3px 8px #092f2210;
+  }
+  .workspace .dish-grid:not(.dish-list) .dish.is-selected {
+    border-color:#bf963f; box-shadow:inset 0 0 0 1px #e3bd65;
+  }
+  .workspace .dish-grid:not(.dish-list) .dish-image { overflow:hidden }
+  .workspace .dish-grid:not(.dish-list) .dish-favorite { background:#082e25bd; color:white; border:0 }
+  .workspace .dish-grid:not(.dish-list) .dish-favorite[aria-pressed=true] { color:#ffe1a1 }
+  .workspace .dish-grid:not(.dish-list) .dish-plus { background:#deefd5; color:#074932 }
+  .workspace .category-options button[aria-pressed=true] { background:#074932; color:white }
+  .workspace .category-options button[aria-pressed=true] svg { color:#f9da92 }
+  .workspace .register .order-modes button[aria-pressed=true] { background:#074932; color:white }
+  .workspace .station-page :is(.ios-card,.app-card) {
+    border-radius:17px; box-shadow:0 3px 12px #103d3208;
+  }
+}
+@media screen and (max-width:380px) {
+  .workspace .order-shortcut > span:first-child > span:first-child { display:none }
+  .workspace .station-tools [data-tour=outlet-switcher] > div > button { max-width:38px }
+}
+
+.station-drawer:has(.tools-directory) { width:min(100vw,840px); background:#f5f7f4 }
+.tools-directory { height:100%; display:flex; flex-direction:column; font-family:var(--headline); color:#103e32; padding-bottom:env(safe-area-inset-bottom) }
+.tools-directory header { display:flex; align-items:center; gap:12px; background:#09392c; color:#e5efe9; padding:18px 13px; font-size:12px }
+.tools-directory header button { width:42px; height:42px; display:grid; place-items:center; background:#ffffff12; border-radius:14px }
+.tools-directory header button:last-child { margin-left:auto }
+.tools-directory h2 { font-size:22px; color:white; font-weight:750 }
+.tools-directory label { margin:14px; display:flex; align-items:center; gap:10px; border:1px solid #dae3da; background:white; border-radius:15px; padding:12px }
+.tools-directory input { width:100%; min-width:0; font-size:16px; outline:none }
+.tools-directory label:focus-within { border-color:#176049 }
+.tools-directory nav { display:flex; overflow:auto; flex:none; gap:7px; padding:0 14px 6px; scrollbar-width:none }
+.tools-directory nav button { background:#e7ede7; border-radius:20px; white-space:nowrap; padding:9px 15px; font-size:13px; font-weight:650 }
+.tools-directory nav button[aria-pressed=true] { color:white; background:#074932 }
+.tools-scroll { overflow:auto; padding:0 14px 24px; overscroll-behavior:contain }
+.tools-scroll section>div { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr)); gap:9px }
+.tools-scroll h3 { margin:16px 0 9px; font-weight:750; font-size:16px }
+.tools-scroll button { display:flex; align-items:center; gap:10px; padding:13px 10px; background:white; border-radius:16px; text-align:left; font-weight:700; font-size:13px; border:1px solid #e6ebe5 }
+.tools-scroll button:active { background:#e1f1e8 }
+.tools-scroll>button { width:100%; margin-top:14px }
+.tools-scroll small { display:block; color:#63756f; font-size:11px; font-weight:500; margin-top:3px }
+.tools-scroll svg { flex:none; box-sizing:content-box; padding:9px; border-radius:13px; background:#e6f4ec }
+.tools-scroll [data-section=Inventory] svg { color:#b45309; background:#fff3e0 }
+.tools-scroll [data-section^=Finance] svg { color:#1e40af; background:#e8f0fe }
+.tools-scroll [data-section=Subscription] svg { color:#a33f21; background:#ffebe6 }
+@media(max-width:460px) {
+  .tools-scroll section>div { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .tools-scroll section button { flex-direction:column; align-items:start; gap:6px; overflow-wrap:anywhere }
+}
+.sales-snapshot { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+.sales-snapshot > * { padding:14px; border-radius:17px; background:white; border:1px solid #e2e7df; font-size:13px }
+.sales-snapshot > div { background:#074932; color:white; border:0 }
+.sales-snapshot > div:nth-child(2) { background:#f8eac6; color:#173e32 }
+.sales-snapshot strong { display:block; font:750 clamp(16px,4vw,23px)/1.5 var(--headline); overflow-wrap:anywhere }
+.sales-snapshot article div { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:9px; font-weight:650 }
+.sales-snapshot article span { min-width:48px; text-transform:capitalize; color:#51685e }
+.sales-snapshot progress { min-width:0; flex:1; accent-color:#176749; height:9px }
+.sales-snapshot h3 { font-weight:750; font-size:15px }
+@media(max-width:760px){ .sales-snapshot article { grid-column:1/-1 } }

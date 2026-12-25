@@ -1,6 +1,6 @@
 import { submitSharedSettlement } from '../services/sharedSettlement';
 import { RegisterFeed } from '../services/realtime/registerFeed';
-import { planTableSwitch } from '../modules/pos/tableSwitch';
+import { obsoleteHolds, planTableSwitch } from '../modules/pos/tableSwitch';
 import {pollVisible} from '../api/poll';
 import {usePlanFeature} from '../PlanFeatures';
 import { offeredFor, serviceProfile } from '../modules/multiOutlet/services/serviceProfiles';
@@ -172,6 +172,15 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
     }
   });
   const [heldOrders, setHeldOrders] = useState<HeldOrder[]>([]);
+  const heldRef = useRef(heldOrders);
+  heldRef.current = heldOrders;
+
+  const retireHolds = (closed: HeldOrder[]) => {
+    if (!closed.length) return;
+    const ids = closed.map(h => h.id);
+    setHeldOrders(prev => prev.filter(h => !ids.includes(h.id)));
+    void localDb.heldOrders.bulkDelete(ids).catch(() => toast('error', 'Could not clear closed table shortcuts.'));
+  };
 
   const [discountType, setDiscountType] = useState<'percent' | 'flat'>('percent');
   const [discountInput, setDiscountInput] = useState<number>(0);
@@ -721,6 +730,7 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
         if (tblData) {
           setAreas(tblData.areas || []);
           setTables(tblData.tables || []);
+          retireHolds(obsoleteHolds(localHeld, tblData.tables || [], outletId));
         }
         setMenuStale(false);
         await Promise.all([
@@ -792,6 +802,7 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
       refreshTimer = window.setTimeout(fetchLatestTables, 80);
     };
     const fetchLatestTables = () => {
+      const heldAtRequest = heldRef.current;
       return (getToken()
         ? fetchLiveTables(outletId, 'pos').catch(() =>
             apiFetch<{ areas: AreaInfo[]; tables: TableInfo[] }>('/api/v1/tables'),
@@ -802,6 +813,7 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
           if (disposed) return;
           setAreas(tblData.areas || []);
           setTables(tblData.tables || []);
+          retireHolds(obsoleteHolds(heldAtRequest, tblData.tables || [], outletId));
         })
         .catch(() => false);
     };
@@ -815,7 +827,11 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
     kdsSocket.on('kot.updated', refreshLiveTables);
 
     const receiveOrder = (snap: CollaborativeOrderSnapshot | PaymentUpdate) => {
+      if (disposed) return;
       if (!snap.paymentOnly) registerFeed.observe(snap);
+      if (snap.order.status === 'settled' || snap.order.status === 'void') {
+        retireHolds(heldRef.current.filter(h => h.liveOrderId === snap.order.id && h.outletId === outletId));
+      }
       if (snap?.table) {
         setTables((prev) =>
           prev.map((t) => (t.id === snap.table!.id ? { ...t, ...snap.table! } : t)),

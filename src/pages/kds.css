@@ -3,15 +3,15 @@
   display:flex; align-items:center; gap:7px; border:1px solid #d7ded4; background:white;
   border-radius:10px; height:40px; padding:0 11px; font-size:13px; color:#254b40;
 }
-.cook-board .kot-search { margin-left:auto; flex:0 1 218px; min-width:155px }
+.cook-board .kot-search { margin-left:0; flex:1 1 218px; min-width:155px }
 .kot-search input { background:none; min-width:0; width:100%; outline:none }
 .kot-search:focus-within { outline:2px solid var(--jade) }
 .cook-board .kot-density { width:auto; font-weight:650 }
 .cook-board .kot-density[aria-pressed=true] { color:#fff; background:var(--pine) }
 .kot-grid {
-  --card: 286px;
-  display:grid; grid-template-columns:repeat(auto-fill,minmax(min(var(--card),100%),1fr));
-  gap:14px; align-items:start;
+  --card: 304px;
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(var(--card),100%),1fr));
+  gap:14px; align-items:stretch;
 }
 .kot-grid[data-compact=true] { --card:238px; gap:10px }
 .kot-grid .cook-ticket {
@@ -24,25 +24,25 @@
 .kot-grid [data-void=true], .kot-grid .cook-ticket:has(time[data-late=true]) {
   --accent:#ab3021; --wash:#ffe4dc; --stripe:#d4472c; border-color:#edbeaf;
 }
-.kot-grid .cook-ticket header { padding:0 12px 3px; gap:6px }
+.kot-grid .cook-ticket header { padding:0 16px 6px; gap:6px }
 .kot-band {
-  display:flex; align-items:center; gap:8px; width:calc(100% + 24px); margin:0 -12px 3px;
-  background:var(--wash); color:var(--accent); padding:7px 12px; border-top:3px solid var(--stripe);
+  display:flex; align-items:center; gap:8px; width:100%; margin:14px 0 6px;
+  color:var(--accent); flex-wrap:wrap;
 }
 .kot-band span { display:flex; align-items:center; gap:6px; font-size:12px; font-weight:750; text-transform:capitalize }
 .kot-band span:before { content:''; background:currentColor; border-radius:50%; width:7px; height:7px }
 .kot-grid .cook-ticket .kot-band b { color:inherit; background:none; padding:0 0 0 8px; border-left:1px solid #142b242f; font-size:10px }
 .kot-grid .kot-band time { flex:none; font-variant-numeric:tabular-nums; font-size:13px }
-.kot-grid .kot-band time[data-late=true] { color:white; background:#ac3020; padding:1px 5px }
-.kot-grid .cook-ticket strong { font-size:19px; line-height:1.3 }
+.kot-grid .kot-band time[data-late=true] { color:#a12d19; background:#ffebe6; padding:4px 9px; border-radius:20px }
+.kot-grid .cook-ticket strong { font-size:21px; line-height:1.3 }
 .kot-count { margin-left:auto; font-size:12px }
-.kot-grid .cook-meta { font-size:11px; padding:0 12px 8px; gap:4px 9px }
-.kot-grid .cook-ticket ul { padding:1px 11px }
-.kot-grid .cook-ticket li button { min-height:41px; font-size:15px; line-height:1.28; gap:8px; padding:6px 0 }
+.kot-grid .cook-meta { font-size:12px; padding:0 16px 13px; gap:4px 9px }
+.kot-grid .cook-ticket ul { padding:6px 16px }
+.kot-grid .cook-ticket li button { min-height:41px; font-size:15px; line-height:1.28; gap:8px; padding:9px 0 }
 .kot-grid .cook-ticket li b { min-width:30px; padding:4px; font-size:14px; border-radius:6px }
 .kot-grid .cook-ticket li i { width:19px; height:19px; line-height:17px }
 .kot-grid .cook-ticket em { font-size:13px; margin-top:2px }
-.kot-grid .cook-ticket footer { gap:6px; padding:9px 10px }
+.kot-grid .cook-ticket footer { gap:7px; padding:11px 13px; background:#fafbf8; border-top:1px solid #e9ede6 }
 .kot-grid .cook-ticket footer button { min-height:38px; padding:0 8px }
 .kot-grid .cook-ticket footer .cook-action { font-size:14px; gap:5px; background:#123e34 }
 .kot-grid .cook-ticket[data-stage=ready] .cook-action { background:#1b7851 }
@@ -53,6 +53,44 @@
 @media(max-width:700px) {
   .cook-board .kot-search { margin-left:0; flex:1 1 155px }
   .cook-board .kitchen-filters select { flex:1 1 120px; min-width:0 }
-  .cook-board .kitchen-filters .switch-set { justify-content:space-between }
+
   .kot-grid .cook-ticket footer button { min-height:42px }
+}
+
+.cook-board { container-type:inline-size }
+.cook-board .kitchen-filters { gap:10px; align-items:center }
+.kds-stages {
+  flex:1 0 100%; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px;
+}
+.kds-stages button {
+  display:flex; align-items:center; justify-content:space-between; gap:4px;
+  padding:12px 16px; background:white; border:1px solid #dedfd5;
+  color:#294b40; font-size:14px; font-weight:650; text-transform:capitalize;
+  border-radius:14px; transition:background-color .15s, border-color .15s;
+}
+.kds-stages button:hover { border-color:#669783 }
+.kds-stages button[data-filter=preparing] { --badge:#ffedd7; --ink:#954313 }
+.kds-stages button[data-filter=ready] { --badge:#dcf5e5; --ink:#156242 }
+.kds-stages button[aria-pressed=true] { background:#103f34; color:white; border-color:#103f34; --badge:#ffdeae; --ink:#19382d }
+.kitchen-filters .kds-stages button > span {
+  background:var(--badge,#eef1ed); color:var(--ink,#475e56); border-radius:9px;
+  padding:3px 8px; min-width:29px; font-variant-numeric:tabular-nums;
+}
+.cook-board .kot-grid .cook-ticket {
+  background:white; border-radius:18px; border-left:4px solid var(--stripe);
+  box-shadow:0 4px 14px #34240d08;
+}
+.kot-band span { padding:4px 9px; border-radius:20px; background:var(--wash) }
+.kot-grid .cook-ticket li button[aria-pressed=true] > span { text-decoration:none }
+.kot-grid .cook-ticket em { font-weight:550; line-height:1.45 }
+.kot-grid .cook-ticket .cook-meter[hidden] { display:none }
+.kot-grid .cook-ticket footer .cook-action { min-height:40px; flex-basis:125px }
+.kot-grid[data-compact=true] .kot-band { margin:8px 0 2px }
+.kot-grid[data-compact=true] .cook-ticket header { padding-inline:10px }
+.kot-grid[data-compact=true] .cook-ticket ul { padding:2px 10px }
+@container (max-width:650px) {
+  .kds-stages { gap:6px; grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .kds-stages button { padding:7px 10px; font-size:13px; border-radius:10px }
+  .cook-board .kot-search { flex-basis:100% }
+  .cook-board .kitchen-filters select { flex:1 1 110px; min-width:0 }
 }

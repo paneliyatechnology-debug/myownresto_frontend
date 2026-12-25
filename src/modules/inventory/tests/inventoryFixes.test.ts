@@ -10,6 +10,8 @@ import {
   updateIngredient,
 } from '../services/ingredientService';
 import {
+  createPurchaseInvoice,
+  recordPurchaseInvoicePayment,
   cancelPurchaseOrder,
   createPurchaseOrder,
   createSupplier,
@@ -24,8 +26,10 @@ import {
   recordShiftCashMovement,
 } from '../services/shiftService';
 import {
+  dispatchStockTransfer,
   cancelStockTransfer,
   createStockTransfer,
+  createStockAdjustment,
   recordWastage,
 } from '../services/stockOperationsService';
 
@@ -38,9 +42,55 @@ describe('Inventory & Shifts Redesign Logic Fixes', () => {
     await ensureInventoryDefaults(db);
   });
 
+  it('rejects stale physical counts from a second tab', async () => {
+    const item = await createIngredient({
+      outletId: 'a', name: 'Rice', sku: 'R1', categoryId: 'cat-dry',
+      baseUnitId: 'unit-g', openingStock: 100, costPerBaseUnitPaise: 1,
+    }, db);
+    const count = (countedQty: number) => createStockAdjustment({
+      ingredientId: item.id, countedQty, expectedStock: 100, reason: 'physical_count',
+    }, db);
+    const results = await Promise.allSettled([count(90), count(70)]);
+    expect(results.filter(result => result.status === 'fulfilled')).toHaveLength(1);
+    expect(await db.invAdjustments.count()).toBe(1);
+    await expect(count(100)).rejects.toThrow(/Stock changed/);
+  });
+
+  it('handles duplicate supplier invoices and concurrent payments', async () => {
+    const data = { invoiceNumber: 'A01', supplierId: 's', invoiceDate: '2026-12-25', subtotalPaise: 500, taxPaise: 0 };
+    await expect(createPurchaseInvoice({ ...data, dueDate: '2026-12-24' }, db)).rejects.toThrow(/Due date/);
+    await expect(createPurchaseInvoice({ ...data, taxPaise: -5 }, db)).rejects.toThrow(/Invalid/);
+    const results = await Promise.allSettled(['A01', ' a01 '].map(invoiceNumber =>
+      createPurchaseInvoice({ ...data, invoiceNumber }, db)));
+    expect(results.filter(result => result.status === 'fulfilled')).toHaveLength(1);
+    const [invoice] = await db.invPurchaseInvoices.toArray();
+    const payments = await Promise.allSettled([400, 400].map(amount =>
+      recordPurchaseInvoicePayment(invoice.id, amount, db)));
+    expect(payments.filter(result => result.status === 'fulfilled')).toHaveLength(1);
+    expect((await db.invPurchaseInvoices.get(invoice.id))?.paidPaise).toBe(400);
+  });
+
   afterEach(async () => {
     db.close();
     await db.delete();
+  });
+
+  it('rolls back the first line if dispatch of a later line fails', async () => {
+    const ing = await createIngredient({
+      outletId: 'a', name: 'Rice', sku: 'R1', categoryId: 'cat-dry',
+      baseUnitId: 'unit-g', openingStock: 100, costPerBaseUnitPaise: 1,
+    }, db);
+    const draft = await createStockTransfer({
+      sourceOutletId: 'a', destinationOutletId: 'b',
+      lines: [40, 80].map(qty => ({
+        id: String(qty), requestedQty: qty, ingredientId: ing.id, unitId: 'unit-g',
+      })),
+    }, db);
+    await expect(dispatchStockTransfer(draft.id, db)).rejects.toThrow('Insufficient');
+    expect((await db.invIngredients.get(ing.id))?.currentStock).toBe(100);
+    expect(await db.invStockLedger.count()).toBe(1);
+    await cancelStockTransfer(draft.id, db);
+    await expect(dispatchStockTransfer(draft.id, db)).rejects.toThrow('cancelled');
   });
 
   it('scopes SKU uniqueness per outlet on update and supports archive/restore', async () => {
@@ -237,6 +287,7 @@ describe('Inventory & Shifts Redesign Logic Fixes', () => {
       db,
     );
     const cancelled = await cancelPurchaseOrder(draftPo.id, db);
+    await expect(transitionPurchaseOrderStatus(draftPo.id, 'approved', db)).rejects.toThrow(/status changed/);
     expect(cancelled.status).toBe('cancelled');
 
     const po2 = await createPurchaseOrder(

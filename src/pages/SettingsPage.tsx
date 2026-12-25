@@ -1,3 +1,4 @@
+import { initialPanel } from '../routes/panel';
 import { AppDownloads } from '../components/AppDownloads';
 import { PageMark } from '../components/ui/PageMark';
 import { useBusiness } from '../modules/multiOutlet/services/businessView';
@@ -107,7 +108,14 @@ function formatAuditSentence(
 
 export function SettingsPage({ section = 'settings' }: { section?: 'settings' | 'staff' }) {
   const biz = useBusiness();
-  const [panel, setPanel] = useState<'outlets' | 'sync' | 'payment' | 'printers' | 'audit' | 'downloads'>('outlets');
+  const [panel, setPanel] = useState<'outlets' | 'sync' | 'payment' | 'printers' | 'audit' | 'downloads'>(() => {
+    const staff=getSessionUser();
+    const requested=initialPanel('outlets',['printers','payment','audit','downloads']);
+    if(requested==='payment' && staff?.role!=='owner')return 'outlets';
+    if(requested==='printers' && !staff?.permissions.includes('manage_devices'))return 'outlets';
+    if(requested==='audit' && !staff?.permissions.includes('view_audit_logs'))return 'outlets';
+    return requested;
+  });
   const [outlets, setOutlets] = useState<Outlet[]>([]);
   const [staff, setStaff] = useState<StaffUser[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);

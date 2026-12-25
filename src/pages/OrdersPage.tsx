@@ -1,3 +1,5 @@
+import { singleSubmit } from '../utils/singleSubmit';
+import { rupeesInput } from '../utils/rupeesInput';
 import {usePlanFeature} from '../PlanFeatures';
 import { DatePicker } from '../components/DatePicker';
 import { localDay } from '../utils/calendar';
@@ -90,6 +92,7 @@ export function OrdersPage({ params, pickupLabel = 'Takeaway' }: { params?: URLS
   const [emptyTarget, setEmptyTarget] = useState<OrderRow | null>(null);
   const [closingEmpty, setClosingEmpty] = useState(false);
   const [voidTargetId, setVoidTargetId] = useState<string | null>(null);
+  const [refunding, setRefunding] = useState(false);
   const [refundTarget, setRefundTarget] = useState<OrderRow | null>(null);
   const [refundRupees, setRefundRupees] = useState<string>('');
   const [refundReason, setRefundReason] = useState<string>('Customer return / refund');
@@ -562,12 +565,13 @@ export function OrdersPage({ params, pickupLabel = 'Takeaway' }: { params?: URLS
   const confirmRefund = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!refundTarget) return;
-    const amountPaise = Math.round(Number(refundRupees || 0) * 100);
+    const amountPaise = rupeesInput(refundRupees || '0');
     if (!Number.isInteger(amountPaise) || amountPaise <= 0 || amountPaise > refundTarget.paidPaise) {
       setErr('Enter a valid refund amount up to the paid total');
       return;
     }
     try {
+      setRefunding(true);
       setErr(null);
       const payments = (await getAllLocalPayments()).filter((p) => p.orderId === refundTarget.id);
       let targetPaymentId = payments[0]?.paymentId;
@@ -607,6 +611,8 @@ export function OrdersPage({ params, pickupLabel = 'Takeaway' }: { params?: URLS
       await load();
     } catch (ex) {
       setErr(ex instanceof Error ? ex.message : 'Refund failed');
+    } finally {
+      setRefunding(false);
     }
   };
 
@@ -1107,7 +1113,7 @@ export function OrdersPage({ params, pickupLabel = 'Takeaway' }: { params?: URLS
 
       {refundTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
-          <form onSubmit={confirmRefund} className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl space-y-3">
+          <form onSubmit={singleSubmit(confirmRefund)} className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl space-y-3">
             <h3 className="text-sm font-bold text-slate-900">Refund Order · {refundTarget.orderNumber}</h3>
             <p className="text-xs text-slate-500">Paid: {formatRupees(refundTarget.paidPaise)}</p>
             <div>
@@ -1135,6 +1141,7 @@ export function OrdersPage({ params, pickupLabel = 'Takeaway' }: { params?: URLS
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
+                disabled={refunding}
                 onClick={() => setRefundTarget(null)}
                 className="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700"
               >
@@ -1142,9 +1149,10 @@ export function OrdersPage({ params, pickupLabel = 'Takeaway' }: { params?: URLS
               </button>
               <button
                 type="submit"
+                disabled={refunding}
                 className="rounded-xl bg-amber-600 px-4 py-2 text-xs font-bold text-white hover:bg-amber-700"
               >
-                Confirm Refund
+                {refunding ? 'Processing…' : 'Confirm Refund'}
               </button>
             </div>
           </form>
