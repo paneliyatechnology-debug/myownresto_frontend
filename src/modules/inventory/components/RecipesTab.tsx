@@ -1,7 +1,9 @@
+import { exportRowsToCsv } from '../services/inventoryReportService';
 import { singleSubmit } from '../../../utils/singleSubmit';
 import { useBusiness } from '../../multiOutlet/services/businessView';
 import {
   ChefHat,
+  DownloadSimple,
   PencilSimple as Edit3,
   Plus,
   MagnifyingGlass as Search,
@@ -107,6 +109,24 @@ export function RecipesTab({
     );
   }, [recipes, search, ingMap]);
 
+  function downloadRecipes() {
+    const rows = filteredRecipes.flatMap(recipe => recipe.lines.map(line => [
+      recipe.menuItemName,
+      ingMap.get(line.ingredientId)?.name ?? line.ingredientId,
+      line.quantity,
+      unitMap.get(line.unitId)?.code ?? line.unitId,
+      recipe.yieldServings,
+      line.prepLossPct,
+      line.wastagePct,
+      line.isOptional ? 'Yes' : 'No',
+    ]));
+    const filename = ['recipes', outletId, new Date().toISOString().slice(0, 10)].filter(Boolean).join('-');
+    exportRowsToCsv(filename + '.csv', [
+      biz.retail ? 'Product' : 'Menu item', biz.retail ? 'Stock item' : 'Ingredient',
+      'Recipe quantity', 'Unit', 'Yield', 'Prep loss (%)', 'Wastage (%)', 'Optional',
+    ], rows);
+  }
+
   const addLine = () => {
     const first = activeIngredients[0];
     if (!first) {
@@ -162,46 +182,27 @@ export function RecipesTab({
     setSuggesting(true);
     try {
       const res = await apiFetch<{
-        suggestedIngredients: Array<{ name: string; quantity: number; unit: string }>;
+        suggestedIngredients: Array<{ ingredientId: string; quantity: number | null }>;
       }>('/api/v1/recipes/ai-suggest', {
-        method: 'POST',
-        body: JSON.stringify({ dishName, portionSize: `${yieldServings || 1} serving` }),
-      }).catch(() => null);
-
-      const suggestions = res?.suggestedIngredients || [
-        { name: dishName.split(' ')[0], quantity: 150, unit: 'g' },
-        { name: 'Oil', quantity: 20, unit: 'ml' },
-        { name: 'Spice', quantity: 10, unit: 'g' },
-      ];
-
+        method: 'POST', body: JSON.stringify({ dishName }),
+      });
       const newLines: RecipeIngredientLine[] = [];
-      for (const s of suggestions) {
-        const keyword = s.name.toLowerCase();
-        const match =
-          activeIngredients.find(
-            (i) =>
-              i.name.toLowerCase().includes(keyword) ||
-              keyword.includes(i.name.toLowerCase()),
-          ) || activeIngredients[newLines.length % activeIngredients.length];
+      for (const suggestion of res.suggestedIngredients) {
+        const match = ingMap.get(suggestion.ingredientId);
         if (!match) continue;
-        const baseUnit = unitMap.get(match.baseUnitId);
-        const suggestedUnit = units.find(
-          (u) => u.code === s.unit && (!baseUnit || u.dimension === baseUnit.dimension),
-        );
         newLines.push({
-          id: crypto.randomUUID(),
-          ingredientId: match.id,
-          quantity: s.quantity,
-          unitId: suggestedUnit?.id || match.baseUnitId,
-          prepLossPct: 0,
-          wastagePct: 0,
-          isOptional: false,
+          id: crypto.randomUUID(), ingredientId: match.id,
+          quantity: (suggestion.quantity ?? 0) * Math.max(1, Number(yieldServings || 1)),
+          unitId: match.baseUnitId, prepLossPct: 0, wastagePct: 0, isOptional: false,
         });
       }
+      if (!newLines.length) onNotice('No matching stock found. Add ingredients manually.');
       if (newLines.length > 0) {
         setLines(newLines);
         onNotice(`Loaded ${newLines.length} suggested ingredient line(s) — review quantities before saving`);
       }
+    } catch (e) {
+      onError(e instanceof Error ? e.message : 'Suggestion unavailable');
     } finally {
       setSuggesting(false);
     }
@@ -223,7 +224,7 @@ export function RecipesTab({
       }
       const editing = recipes.find(r => r.id === editingRecipeId);
       if (editing?.shared && editing.menuItemId !== targetId) throw Error('Keep the original dish when editing a shared recipe');
-      if (recipes.some(r => r.shared && r.menuItemId === targetId)) {
+      if (selectedMenuItem && !recipes.some(r => !r.shared && r.menuItemId === targetId)) {
         const items = lines.map(line => {
           const ingredient = ingMap.get(line.ingredientId);
           if (!ingredient || line.isOptional || line.substituteIngredientId) {
@@ -279,7 +280,7 @@ export function RecipesTab({
               className="inline-flex items-center gap-1.5 rounded-lg border border-[#C7D9FD] bg-[#EEF4FF] px-3 py-1.5 text-xs font-semibold text-[#1D63ED] hover:bg-[#DCE8FF] disabled:opacity-50"
             >
               <Sparkle className="h-3.5 w-3.5" />
-              {suggesting ? 'Suggesting...' : 'AI Suggest Lines'}
+              {suggesting ? 'Suggesting...' : 'Suggest ingredients'}
             </button>}
             <button
               type="button"
@@ -496,6 +497,10 @@ export function RecipesTab({
           <h3 className="text-xs font-bold uppercase tracking-wider text-[#6B7280]">
             {biz.retail ? 'Linked products' : 'Active recipes & food costing'} ({filteredRecipes.length})
           </h3>
+          <button type="button" onClick={downloadRecipes} disabled={!filteredRecipes.some(r => r.lines.length)}
+            className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold disabled:opacity-50">
+            <DownloadSimple className="h-4 w-4" /> Export CSV
+          </button>
           <div className="relative min-w-[200px]">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7280]" />
             <input

@@ -1,3 +1,6 @@
+import { RecipeReview } from '../components/menu/RecipeReview';
+import { canAccessRoute } from '../routes/appRouter';
+import { saveMenuCache } from '../services/offline/localMenuRepository';
 import {usePlanFeature} from '../PlanFeatures';
 import { PageMark } from '../components/ui/PageMark';
 import { dishPhoto } from '../components/menu/dishPhoto';
@@ -19,7 +22,7 @@ import {
 } from '@phosphor-icons/react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { apiAction, apiFetch, formatRupees } from '../api/client';
+import { apiAction, apiFetch, formatRupees, activeOutletId, getSessionUser } from '../api/client';
 import { AddEditItemDrawer, type ItemFormState } from '../components/menu/AddEditItemDrawer';
 import { MenuCardScannerDrawer } from '../components/menu/MenuCardScannerDrawer';
 import { Pagination, usePagination } from '../components/Pagination';
@@ -102,6 +105,7 @@ export function MenuAdminPage() {
   const canPublish=usePlanFeature('online_orders');
   const biz = useBusiness();
   const [categories, setCategories] = useState<Category[]>([]);
+  const [review, setReview] = useState<MenuItem>();
   const [items, setItems] = useState<MenuItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -159,6 +163,8 @@ export function MenuAdminPage() {
       ]);
       setCategories(cats);
       setItems(menuItems);
+      const outlet = activeOutletId();
+      if (outlet) await saveMenuCache(outlet, cats, menuItems).catch(() => undefined);
       if (cats.length > 0) {
         setItemForm((f) => (f.categoryId ? f : { ...f, categoryId: cats[0].id }));
         setBulkTargetCatId((prev) => prev || cats[0].id);
@@ -566,10 +572,12 @@ export function MenuAdminPage() {
         });
         toast.success(`Updated "${basePayload.name}"`);
       } else {
-        await apiAction('/api/v1/menu/items', {
+        const created = await apiFetch<{item: MenuItem}>('/api/v1/menu/items', {
           method: 'POST',
           body: JSON.stringify(basePayload),
         });
+        const user = getSessionUser();
+        if (user && created.item && canAccessRoute('inventory', user)) setReview(created.item);
         toast.success(`Added "${basePayload.name}" to menu`);
       }
       setDrawerOpen(false);
@@ -816,6 +824,7 @@ export function MenuAdminPage() {
 
   return (
     <div className="space-y-4">
+      {review && <RecipeReview dish={review} close={() => setReview(undefined)} />}
       {/* Top Header & Actions */}
       <div className="page-heading menu-heading">
         <div><PageMark /><h1 className="text-lg font-semibold text-[#111827]">{biz.label('menu', 'Menu Items')}</h1>
