@@ -98,21 +98,18 @@ export class SyncEngine {
 
   async getSummary(): Promise<SyncSummary> {
     await this.db.isReady();
-    const [orders, payments, kots, queue, conflicts, device] = await Promise.all([
-      this.db.orders.toArray(),
-      this.db.payments.toArray(),
-      this.db.kotTickets.toArray(),
-      this.db.syncQueue.toArray(),
+    const [pendingOrders, pendingPayments, pendingKots, failedOps, queuedOps, conflicts, device] = await Promise.all([
+      this.db.orders.where('syncStatus').notEqual('synced').count(),
+      this.db.payments.where('syncStatus').notEqual('synced').count(),
+      this.db.kotTickets.where('syncStatus').notEqual('synced').count(),
+      this.db.syncQueue.where('status').anyOf('failed', 'blocked').count(),
+      this.db.syncQueue.where('status').anyOf('pending', 'processing').count(),
       this.db.conflicts.where('resolutionStatus').equals('unresolved').count(),
       this.db.deviceInfo.toCollection().first(),
     ]);
 
     return {
-      pendingOrders: orders.filter((o) => o.syncStatus !== 'synced').length,
-      pendingPayments: payments.filter((p) => p.syncStatus !== 'synced').length,
-      pendingKots: kots.filter((k) => k.syncStatus !== 'synced').length,
-      failedOps: queue.filter((q) => q.status === 'failed' || q.status === 'blocked').length,
-      queuedOps: queue.filter((q) => q.status === 'pending' || q.status === 'processing').length,
+      pendingOrders, pendingPayments, pendingKots, failedOps, queuedOps,
       unresolvedConflicts: conflicts,
       lastSyncAt: device?.lastSyncAt ?? null,
       isSimulated: this.adapter.mode === 'simulated',

@@ -1,5 +1,5 @@
 import { androidDownload } from './build/androidDownload';
-import { watch } from 'node:fs';
+import { readFileSync, watch } from 'node:fs';
 import { networkInterfaces } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
@@ -33,6 +33,9 @@ function networkAddresses(): string {
 function needsPolling(): boolean {
   if (process.env.CHOKIDAR_USEPOLLING === 'true') return true;
   try {
+    // Reserve inotify capacity for Flutter and IDEs on low-limit Linux hosts.
+    if (process.platform === 'linux' && process.env.CHOKIDAR_USEPOLLING !== 'false' &&
+        Number(readFileSync('/proc/sys/fs/inotify/max_user_instances', 'utf8')) <= 128) return true;
     const watcher = watch(fileURLToPath(import.meta.url));
     watcher.close();
     return false;
@@ -92,7 +95,7 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 5175,
     strictPort: true,
-    watch: needsPolling() ? { usePolling: true, interval: 300 } : undefined,
+    watch: needsPolling() ? { usePolling: true, interval: 1000 } : undefined,
     proxy: {
       '/api/': { target: 'http://127.0.0.1:3005', changeOrigin: true },
       '/socket.io/': { target: 'http://127.0.0.1:3005', changeOrigin: true, ws: true },

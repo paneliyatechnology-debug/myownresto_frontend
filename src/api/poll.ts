@@ -1,15 +1,17 @@
 // Background reconciliation only. Manual refresh and socket events remain immediate.
-export function pollVisible(task: () => Promise<unknown>, interval: number) {
+export function pollVisible(task: () => Promise<unknown>, interval: number, minimumResumeGap = 0) {
   let stopped = false, running = false, failures = 0;
+  let lastRun = Date.now();
   let timer: number | undefined;
-  function schedule() {
+  function schedule(delay = interval * 2 ** failures) {
     window.clearTimeout(timer);
     if (!stopped && !running && !document.hidden && navigator.onLine) {
-      timer = window.setTimeout(run, interval * 2 ** failures);
+      timer = window.setTimeout(run, delay);
     }
   }
   async function run() {
     if (running || stopped || document.hidden || !navigator.onLine) return;
+    lastRun = Date.now();
     running = true;
     try {
       const ok = await task();
@@ -21,8 +23,13 @@ export function pollVisible(task: () => Promise<unknown>, interval: number) {
       schedule();
     }
   }
-  function resume() {
+  function resume(event: Event) {
     window.clearTimeout(timer);
+    const elapsed = Date.now() - lastRun;
+    if (event.type === 'visibilitychange' && elapsed >= 0 && elapsed < minimumResumeGap) {
+      schedule(Math.max(0, interval * 2 ** failures - elapsed));
+      return;
+    }
     void run();
   }
   schedule();

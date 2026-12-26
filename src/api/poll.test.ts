@@ -26,3 +26,21 @@ it('backs off on failure, pauses while hidden and cleans up timers',async()=>{
   await vi.advanceTimersByTimeAsync(10000);
   expect(read).toHaveBeenCalledTimes(3);
 });
+
+it('skips rapid tab switches but reconciles immediately on reconnect', async () => {
+  vi.useFakeTimers();
+  const page = Object.assign(new EventTarget(), { hidden: false });
+  const browser = Object.assign(new EventTarget(), { setTimeout, clearTimeout });
+  vi.stubGlobal('window', browser);
+  vi.stubGlobal('document', page);
+  vi.stubGlobal('navigator', { onLine: true });
+  const read = vi.fn().mockResolvedValue(true);
+  const stop = pollVisible(read, 60000, 30000);
+  page.dispatchEvent(new Event('visibilitychange'));
+  await vi.advanceTimersByTimeAsync(5000);
+  page.dispatchEvent(new Event('visibilitychange'));
+  expect(read).not.toHaveBeenCalled();
+  browser.dispatchEvent(new Event('online'));
+  expect(read).toHaveBeenCalledTimes(1);
+  stop();
+});

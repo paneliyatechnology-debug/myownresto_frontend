@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { obsoleteHolds, planTableSwitch } from './tableSwitch';
+import { manualHold, registerBills, obsoleteHolds, planTableSwitch } from './tableSwitch';
 import type { HeldOrder, TableInfo } from '../../types/pos';
 
 const empty = { selectedTableId:'', activeOrderId:null, collabOrderId:null, hasItems:false };
@@ -34,4 +34,22 @@ it('retires only confirmed free table shortcuts for this outlet, preserving loca
   expect(obsoleteHolds(holds, [running], 'a')).toEqual([]);
   expect(obsoleteHolds(holds, [free], 'a')).toEqual([]);
   expect(obsoleteHolds(holds, [{...free,activeOrderId:null}], 'a')).toEqual([shortcut]);
+});
+
+it('counts only explicit holds by this operator and keeps earlier drafts recoverable', () => {
+  const draft = { ...held, outletId:'a', cart:[{quantity:1}] } as HeldOrder;
+  const manual: HeldOrder = {...draft, heldBy:'me', holdSource:'manual'};
+  const switched: HeldOrder = {...manual, holdSource:'switch'};
+  const bills = registerBills([draft,manual,switched,{...manual,heldBy:'other'},
+    {...manual,outletId:'b'},{...manual,cart:[]}], 'a','me',new Map(),true);
+  expect(registerBills([draft,manual],'a','me',new Map())).toEqual([manual]);
+  expect(bills).toEqual([draft,manual,switched]);
+  expect(bills.filter(manualHold)).toEqual([manual]);
+});
+
+it('excludes missing, settled and void local bills without dropping unsynced drafts', () => {
+  const draft = { ...held, liveOrderId:null, heldBy:'me', outletId:'a', cart:[{quantity:1}] } as HeldOrder;
+  const orders = new Map(['open','settled','void'].map(orderStatus => [orderStatus,{orderStatus,outletId:'a'}]));
+  const bills = ['open','settled','void','missing'].map(activeOrderId=>({...draft,activeOrderId}));
+  expect(registerBills([...bills,draft],'a','me',orders)).toEqual([bills[0],draft]);
 });

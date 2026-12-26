@@ -1,7 +1,7 @@
 import { BusinessType } from '../modules/multiOutlet/components/BusinessType';
 import type { OutletType } from '../modules/multiOutlet/types/multiOutlet';
 import { useState, type FormEvent } from 'react';
-import { ArrowRight, Buildings, Phone, Storefront, User } from '@phosphor-icons/react';
+import { ArrowRight, Buildings, Envelope, Phone, Storefront, User } from '@phosphor-icons/react';
 import { usePublicPrices } from './usePublicPrices';
 import { apiFetch, setSession, type SessionUser } from '../api/client';
 import { AuthLayout, AuthField, PinField } from './AuthLayout';
@@ -20,7 +20,7 @@ export function SignupPage({ onSignup }: { onSignup: (user: SessionUser) => void
   const [form, setForm] = useState({
     businessName: '',
     ownerName: '',
-    ownerPhone: '',
+    ownerPhone: '', email: '',
     outletName: '',
     ownerPin: '',
   });
@@ -38,7 +38,7 @@ export function SignupPage({ onSignup }: { onSignup: (user: SessionUser) => void
       }
       const phone = form.ownerPhone.replace(/[\s()-]/g, '');
       if (!/^\+?[1-9]\d{7,14}$/.test(phone)) {
-        throw new Error('Enter a valid phone number with country code.');
+        throw new Error('Enter a valid mobile number.');
       }
       if (!/^\d{4,6}$/.test(form.ownerPin)) {
         throw new Error('PIN must contain 4–6 digits.');
@@ -88,7 +88,9 @@ export function SignupPage({ onSignup }: { onSignup: (user: SessionUser) => void
           <AuthField label="Owner name" icon={User} required autoComplete="name"
             value={form.ownerName} placeholder="Your full name"
             onChange={e => setForm({ ...form, ownerName: e.target.value })} />
-          <AuthField label="Phone with country code" icon={Phone} type="tel" required autoComplete="tel"
+          <AuthField label="Login email (optional)" icon={Envelope} type="email" autoComplete="email" maxLength={254}
+            value={form.email} placeholder="owner@example.com" onChange={e => setForm({ ...form, email: e.target.value })} />
+          <AuthField label="Mobile number (+91 optional)"  icon={Phone} type="tel" required autoComplete="tel"
             value={form.ownerPhone} placeholder="+91 98765 43210"
             onChange={e => setForm({ ...form, ownerPhone: e.target.value })} />
           {!singleUnit && <AuthField label="Main outlet name" icon={Buildings} required

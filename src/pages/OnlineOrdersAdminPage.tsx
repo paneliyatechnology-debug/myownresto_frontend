@@ -1,3 +1,5 @@
+import { canAccessRoute } from '../routes/appRouter';
+import './service-desk.css';
 import { initialPanel } from '../routes/panel';
 import {pollVisible} from '../api/poll';
 import { BookingSettings } from '../modules/onlineOrdering/components/BookingSettings';
@@ -17,9 +19,9 @@ import {
   XCircle,
 } from '@phosphor-icons/react';
 import { QRCodeSVG } from 'qrcode.react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { activeOutletId, apiFetch, formatRupees, getSessionUser } from '../api/client';
-import { SectionNav } from '../components/ui/SectionNav';
+
 import { Pagination, usePagination } from '../components/Pagination';
 import { confirmAction } from '../utils/sweetAlert';
 import type { TableInfo } from '../types/pos';
@@ -36,7 +38,7 @@ import type {
   QrCodeType,
 } from '../modules/onlineOrdering/types/onlineOrdering';
 import { navigatePublicPath } from '../modules/onlineOrdering/utils/publicRouteParser';
-import { publicUrl, resolvePublicOrigin } from '../modules/onlineOrdering/utils/publicUrl';
+import { isLoopbackOrigin, publicUrl, resolvePublicOrigin } from '../modules/onlineOrdering/utils/publicUrl';
 
 type SubTab = 'orders' | 'qr' | 'settings';
 type ServerOrder = OnlineOrderRecord & { paymentMode?: 'test' | 'live'; testPaymentVerified?: boolean };
@@ -63,9 +65,14 @@ const queueLabels: Record<QueueStatus, string> = {
 export function OnlineOrdersAdminPage() {
   const biz = useBusiness();
   const user = getSessionUser();
-  const [subTab, setSubTab] = useState<SubTab>(() => initialPanel('orders',['qr','settings']));
+
   const outletId = activeOutletId(user) ?? '';
   const canEdit = user?.role === 'owner' || user?.permissions.includes('edit_menu');
+  const [subTab,setSubTab]=useState<SubTab>(()=>canEdit?initialPanel('orders',['qr','settings']):'orders');
+  const savingOrder = useRef(false);
+  const [readError,setReadError] = useState<string | null>(null);
+  const [writing,setWriting]=useState(false);
+  const requestId=useRef(0);
   const canCollect = user?.role === 'owner' || user?.permissions.includes('settle_bill');
   const [orders, setOrders] = useState<OnlineOrderRecord[]>([]);
   const [serverPaymentStates, setServerPaymentStates] = useState<Record<string, ServerOrder>>({});
@@ -77,7 +84,8 @@ export function OnlineOrdersAdminPage() {
   // Filters
   const [statusFilter, setStatusFilter] = useState<QueueStatus>('all');
   const [sourceFilter, setSourceFilter] = useState<string>('all');
-  const [search, setSearch] = useState('');
+  const [search,setSearch]=useState(()=>sessionStorage.getItem('booking-search')||'');
+  useEffect(()=>{sessionStorage.removeItem('booking-search')},[]);
 
   // QR create form
   const [requestedQrType, setQrType] = useState<QrCodeType>('table_ordering');
@@ -93,8 +101,9 @@ export function OnlineOrdersAdminPage() {
   }, []);
 
   const load = useCallback(async () => {
+    if (savingOrder.current) return;
+    const request=++requestId.current;
     try {
-      setErr(null);
       if (!outletId) throw new Error('No outlet is assigned to your account.');
       const scope = `?outletId=${encodeURIComponent(outletId)}`;
       if (subTab === 'qr') {
@@ -102,10 +111,12 @@ export function OnlineOrdersAdminPage() {
           apiFetch<QrCodeRecord[]>('/api/v1/qr-codes' + scope),
           biz.tables ? apiFetch<{ tables: TableInfo[] }>('/api/v1/tables' + scope) : { tables: [] },
         ]);
+        if(request!==requestId.current)return;
         setQrCodes(codes.map(qrWithRoute));
         setTables(floor.tables);
       } else if (subTab === 'settings') {
-        setSettings(await apiFetch<OnlineMenuSettings>('/api/v1/online-menu/settings' + scope));
+        const data=await apiFetch<OnlineMenuSettings>('/api/v1/online-menu/settings' + scope);
+        if(request===requestId.current)setSettings(data);
       } else {
         const [local, remote] = await Promise.all([
           listOnlineOrdersForOutlet(outletId),
@@ -114,6 +125,7 @@ export function OnlineOrdersAdminPage() {
             return [];
           }),
         ]);
+        if(request!==requestId.current)return;
         const byOrder = new Map(local.map((order) => [order.orderId, order]));
         const remoteKeys = new Set(remote.map((o) => o.idempotencyKey));
         for (const order of remote) {
@@ -124,16 +136,17 @@ export function OnlineOrdersAdminPage() {
           .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)));
         setServerPaymentStates(Object.fromEntries(remote.map((o) => [o.orderId, o])));
       }
+      if (request === requestId.current) setReadError(null);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Failed to load online ordering console');
+      if(request===requestId.current)setReadError(e instanceof Error ? e.message : 'Failed to load online ordering console');
       return false;
     }
   }, [outletId, subTab, biz.tables]);
 
   useEffect(() => {
     void load();
-    if (subTab !== 'orders') return;
-    return pollVisible(load,15000);
+    const stop=subTab==='orders'?pollVisible(load,15000):undefined;
+    return ()=>{requestId.current++;stop?.()};
   }, [load,subTab]);
 
   const matchingOrders = useMemo(() => {
@@ -144,6 +157,7 @@ export function OnlineOrdersAdminPage() {
         q &&
         !o.orderNumber.toLowerCase().includes(q) &&
         !o.customerName.toLowerCase().includes(q) &&
+        !(o.tableCode||'').toLowerCase().includes(q) &&
         !o.customerPhone.includes(q)
       ) {
         return false;
@@ -173,8 +187,12 @@ export function OnlineOrdersAdminPage() {
   };
 
   const handleTransition = async (orderId: string, nextStatus: OnlineOrderStatus) => {
+    if (savingOrder.current) return;
+    savingOrder.current = true;
+    requestId.current++;
+    setWriting(true);
     try {
-      setErr(null);
+      setMsg(null);setErr(null);
       const serverOrder = serverPaymentStates[orderId];
       if (serverOrder) {
         updateServerOrder(await apiFetch<ServerOrder>(`/api/v1/online-orders/${encodeURIComponent(serverOrder.id)}/status`, { method: 'POST', body: JSON.stringify({ status: nextStatus }) }));
@@ -186,9 +204,13 @@ export function OnlineOrdersAdminPage() {
         reason: nextStatus === 'rejected' ? 'Rejected by outlet staff' : undefined,
       });
       setMsg(`Order updated to ${nextStatus.toUpperCase()}`);
-      if (!serverOrder) await load();
+
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Failed to update order');
+    } finally {
+      savingOrder.current = false;
+      setWriting(false);
+      if (!serverPaymentStates[orderId]) void load();
     }
   };
 
@@ -200,8 +222,12 @@ export function OnlineOrdersAdminPage() {
     }
     const confirmed = await confirmAction({ title: 'Confirm cash received?', text: `Confirm you collected ${formatRupees(order.totalPaise)} for ${order.orderNumber}.`, confirmText: 'Confirm payment' });
     if (!confirmed) return;
+    if (savingOrder.current) return;
+    savingOrder.current = true;
+    requestId.current++;
+    setWriting(true);
     try {
-      setErr(null);
+      setMsg(null);setErr(null);
       const serverOrder = serverPaymentStates[orderId];
       if (serverOrder) {
         updateServerOrder(await apiFetch<ServerOrder>(
@@ -211,11 +237,14 @@ export function OnlineOrdersAdminPage() {
         await confirmOnlineOrderPayment(orderId, `POS-COLLECT-${Date.now().toString().slice(-6)}`, {
           isSimulated: false, actorId: user?.id || 'staff',
         });
-        await load();
       }
       setMsg('Payment collected and posted to accounting');
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Failed to confirm payment');
+    } finally {
+      savingOrder.current = false;
+      setWriting(false);
+      if (!serverPaymentStates[orderId]) void load();
     }
   };
 
@@ -301,7 +330,8 @@ export function OnlineOrdersAdminPage() {
 
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!settings) return;
+    if (!settings||busy) return;
+    setBusy(true);setErr(null);setMsg(null);
     try {
       setSettings(await apiFetch<OnlineMenuSettings>('/api/v1/online-menu/settings', {
         method: 'PATCH', body: JSON.stringify(settings),
@@ -309,11 +339,11 @@ export function OnlineOrdersAdminPage() {
       setMsg('Digital menu & online ordering settings saved');
     } catch (error) {
       setErr(error instanceof Error ? error.message : 'Failed to save settings');
-    }
+    }finally{setBusy(false);}
   };
 
   return (
-    <div className="space-y-4">
+    <div className="service-desk online-desk space-y-4">
       <header className="page-heading">
         <div><PageMark /><h2>{biz.label('online_orders', 'Online orders & QR')}</h2>
           <p>{subTab === 'qr' ? `${qrCodes.filter((q) => q.status === 'active').length} active QR codes`
@@ -325,7 +355,7 @@ export function OnlineOrdersAdminPage() {
         <div className="switch-set flex-wrap">
           {(
             [
-              { id: 'orders', label: `Online Orders (${orders.length})`, icon: ShoppingBag },
+              { id: 'orders', label: 'Online Orders', icon: ShoppingBag },
               { id: 'qr', label: 'QR Codes', icon: QrCode },
               { id: 'settings', label: biz.retail ? 'Store settings' : 'Menu & Online Settings', icon: Settings2 },
             ] as const
@@ -335,7 +365,13 @@ export function OnlineOrdersAdminPage() {
               <button
                 key={t.id}
                 type="button"
-                aria-pressed={subTab === t.id} onClick={() => setSubTab(t.id)}
+                disabled={busy||writing} aria-pressed={subTab === t.id} onClick={() => {
+                  if(t.id===subTab)return;
+                  setMsg(null);setErr(null);setSubTab(t.id);
+                  const url=new URL(location.href);
+                  if(t.id==='orders')url.searchParams.delete('panel');else url.searchParams.set('panel',t.id);
+                  window.history.replaceState(window.history.state,'',url);
+                }}
                 className={`inline-flex items-center gap-1.5 rounded-[10px] px-3.5 py-1.5 text-xs font-semibold transition ${
                   subTab === t.id
                     ? 'bg-white text-[#1C1C1E] shadow-sm'
@@ -360,7 +396,7 @@ export function OnlineOrdersAdminPage() {
           )}
           <button
             type="button"
-            onClick={() => void load()}
+            disabled={busy||writing} onClick={() => void load()}
             className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E5EA] bg-[#F2F2F7] px-3.5 py-1.5 text-xs font-semibold text-[#1C1C1E] transition hover:bg-[#E5E5EA]"
           >
             <RefreshCw className="h-3.5 w-3.5 text-[#0066CC]" /> Refresh
@@ -373,14 +409,14 @@ export function OnlineOrdersAdminPage() {
           {msg}
         </div>
       )}
-      {err && (
+      {(err || readError) && (
         <div className="rounded-[16px] border border-[#FEE4E2] bg-[#FEE4E2]/70 px-4 py-2.5 text-xs font-semibold text-[#D92D20]">
-          {err}
+          {err || readError}
         </div>
       )}
 
       {subTab === 'orders' && (
-        <div className="space-y-3">
+        <fieldset disabled={writing} className="min-w-0 space-y-3">
           <div className="ios-card flex flex-wrap items-center gap-2 rounded-[20px] border border-[#E5E5EA] p-3.5">
             <div className="relative flex-1 min-w-[200px]">
               <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-[#8E8E93]" />
@@ -388,7 +424,7 @@ export function OnlineOrdersAdminPage() {
                 aria-label="Search online orders"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search order #, customer, phone..."
+                placeholder="Order, table, name or phone"
                 className="w-full rounded-full border border-[#E5E5EA] bg-[#F2F2F7] py-1.5 pl-8 pr-4 text-xs text-[#1C1C1E] outline-none transition focus:border-[#0066CC] focus:bg-white"
               />
             </div>
@@ -404,8 +440,11 @@ export function OnlineOrdersAdminPage() {
             </select>
           </div>
 
-          <div className="section-layout">
-            <SectionNav label="Order status" items={queues} current={statusFilter} onSelect={setStatusFilter} />
+          <div className="space-y-3">
+            <nav className="desk-filters" aria-label="Order status">
+              {queues.map(q=><button type="button" key={q.id} aria-pressed={q.id===statusFilter} onClick={()=>setStatusFilter(q.id)}>{q.label} <span>{q.badge}</span></button>)}
+            </nav>
+            {(search||sourceFilter!=='all'||statusFilter!=='all')&&<button className="app-secondary" onClick={()=>{setSearch('');setSourceFilter('all');setStatusFilter('all')}}>Clear filters</button>}
             <div className="section-content space-y-3">
               {filteredOrders.length === 0 ? (
                 <div className="ios-card rounded-[22px] border border-dashed border-[#D1D1D6] p-10 text-center text-xs text-[#8E8E93]">
@@ -418,7 +457,7 @@ export function OnlineOrdersAdminPage() {
                   {orderPages.items.map((o) => (
                     <div
                       key={o.id}
-                      className="ios-card flex flex-col justify-between rounded-[22px] border border-[#E5E5EA] p-4"
+                      className="desk-order ios-card flex flex-col justify-between rounded-[22px] border border-[#E5E5EA] p-4"
                     >
                       <div>
                         <div className="flex items-start justify-between gap-2">
@@ -463,11 +502,11 @@ export function OnlineOrdersAdminPage() {
                         <div className="mt-3 space-y-1 border-t border-[#F2F2F7] pt-2.5 text-xs">
                           {o.deliveryAddress && <p>Delivery to {o.deliveryAddress}</p>}
                           {o.scheduledAt && <p className="rounded-lg bg-orange-50 p-2 font-semibold">
-                            {o.partySize ? 'Reservation' : 'Scheduled'} · {new Date(o.scheduledAt).toLocaleString()}
+                            {o.partySize ? 'Reservation' : 'Scheduled'} · {new Date(o.scheduledAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'})+' IST'}
                             {o.partySize && ` · ${o.partySize} guests · ${o.slotMinutes??90} min`}
                             {o.onlineStatus==='pending' && Date.parse(o.scheduledAt)+(o.slotMinutes??90)*60000<=Date.now() && (o.paymentStatus==='confirmed' ? ' · Expired — review paid booking with guest' : ' · Expired — reject to close')}
                           </p>}
-                          {o.deliveryAddress && <p>Delivery · {o.deliveryAddress}</p>}
+
                           {o.customerNotes && <p>{o.customerNotes}</p>}
                           {o.itemsSnapshot.map((item, index) => (
                             <div key={item.lineId ?? index} className="flex justify-between text-[#1C1C1E]">
@@ -518,7 +557,9 @@ export function OnlineOrdersAdminPage() {
                             <ChefHat className="h-3.5 w-3.5" /> Start Preparing
                           </button>
                         )}
-                        {o.onlineStatus === 'preparing' && o.kotCreated && <span>Update tickets in Kitchen Display</span>}
+                        {o.onlineStatus === 'preparing' && o.kotCreated && (canAccessRoute('kds', user) ? (
+                          <a className="app-secondary" href={`/kds?order=${encodeURIComponent(o.orderNumber)}`}><ChefHat size={16}/> Update tickets in Kitchen Display</a>
+                        ) : <span>Update tickets in Kitchen Display</span>)}
                         {o.onlineStatus === 'preparing' && !o.kotCreated && (
                           <button
                             type="button"
@@ -528,7 +569,9 @@ export function OnlineOrdersAdminPage() {
                             Mark Ready
                           </button>
                         )}
-                        {o.onlineStatus === 'ready' && o.kotCreated && !o.served && <span>Mark served in Kitchen Display</span>}
+                        {o.onlineStatus === 'ready' && o.kotCreated && !o.served && (canAccessRoute('kds', user) ? (
+                          <a className="app-secondary" href={`/kds?order=${encodeURIComponent(o.orderNumber)}`}><ChefHat size={16}/> Mark served in Kitchen Display</a>
+                        ) : <span>Mark served in Kitchen Display</span>)}
                         {o.onlineStatus === 'ready' && !o.kotCreated && o.paymentStatus === 'confirmed' && (
                           <button
                             type="button"
@@ -568,11 +611,12 @@ export function OnlineOrdersAdminPage() {
               <Pagination state={orderPages} label="orders" />
             </div>
           </div>
-        </div>
+        </fieldset>
       )}
 
       {subTab === 'qr' && (
         <div className="space-y-4">
+          {publicOriginResult.origin && isLoopbackOrigin(publicOriginResult.origin) && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm">These codes point to this computer only. Before printing, open POS using your network address or configure a public website address.</p>}
           {publicOriginResult.error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800">{publicOriginResult.error}</div>}
           <form
             onSubmit={handleCreateQr}
@@ -640,14 +684,14 @@ export function OnlineOrdersAdminPage() {
                   key={qr.id}
                   className="flex flex-col items-center rounded-xl border border-slate-200 bg-white p-4 text-center shadow-sm"
                 >
-                  {fullUrl ? <QRCodeSVG id={`qr-svg-${qr.id}`} value={fullUrl} size={132} /> : <div className="flex h-[132px] items-center text-xs text-red-700">Public address is invalid</div>}
+                  {fullUrl ? <QRCodeSVG id={`qr-svg-${qr.id}`} value={fullUrl} size={132} marginSize={4} /> : <div className="flex h-[132px] items-center text-xs text-red-700">Public address is invalid</div>}
                   <div className="mt-2.5 text-sm font-bold text-slate-900">{qr.label}</div>
                   <span className={`mt-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${qr.status === 'active' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>{qr.status === 'active' ? 'Active' : 'Inactive'}</span>
                   <div className="text-[11px] text-slate-500">
                     {biz.retail && qr.qrType === 'outlet_menu' ? 'STORE CATALOG' : qr.qrType.replace('_', ' ').toUpperCase()}
                     {qr.tableCode ? ` • Table ${qr.tableCode}` : ''}
                   </div>
-                  <div className="mt-1 text-[10px] font-mono text-slate-400">{qr.qrToken}</div>
+
                   <div className="mt-3 flex flex-wrap justify-center gap-1.5">
                     <button
                       type="button"
@@ -688,7 +732,7 @@ export function OnlineOrdersAdminPage() {
           {!qrCodes.length && <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-8 text-center text-sm text-slate-500">No QR codes yet. Choose a QR type to get started.</div>}
           <Pagination state={qrPages} label="QR codes" />
           <div className="qr-print-sheet" aria-hidden="true">
-            {publicOriginResult.origin && qrCodes.filter((qr) => qr.status === 'active').map((qr) => <div className="qr-print-card" key={qr.id}><QRCodeSVG value={publicUrl(publicOriginResult.origin, qr.publicRoute)} size={132} /><strong>{qr.label}</strong><span>{qr.tableCode ? `Table ${qr.tableCode}` : qr.qrType.replace('_', ' ')}</span></div>)}
+            {publicOriginResult.origin && qrCodes.filter((qr) => qr.status === 'active').map((qr) => <div className="qr-print-card" key={qr.id}><QRCodeSVG value={publicUrl(publicOriginResult.origin, qr.publicRoute)} size={132} marginSize={4} /><strong>{qr.label}</strong><span>{qr.tableCode ? `Table ${qr.tableCode}` : qr.qrType.replace('_', ' ')}</span></div>)}
           </div>
         </div>
       )}
@@ -786,7 +830,7 @@ export function OnlineOrdersAdminPage() {
             ))}
           </div>
 
-          <button
+          <button disabled={busy}
             type="submit"
             className="rounded-xl bg-orange-600 px-5 py-2.5 text-xs font-bold text-white"
           >

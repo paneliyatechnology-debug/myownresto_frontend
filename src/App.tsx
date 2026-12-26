@@ -1,3 +1,4 @@
+import { CustomerDisplay } from './components/CustomerDisplay';
 import { BillingGate } from './BillingGate';
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
@@ -62,7 +63,8 @@ function Router() {
   }, []);
 
   const publicHome = !user && ['/', '/signup', '/plans'].includes(normalizePathname(pathname));
-  const resolvedRoute = publicRoute.kind === 'none' && !publicHome ? resolveAppRoute(pathname, user) : null;
+  const displayOnly = user?.role === 'qr_display';
+  const resolvedRoute = !displayOnly && publicRoute.kind === 'none' && !publicHome ? resolveAppRoute(pathname, user) : null;
 
   // Start the requested screen alongside the staff workspace on a cold deep link.
   const pageId = resolvedRoute?.kind === 'page' ? resolvedRoute.route.id : undefined;
@@ -71,6 +73,11 @@ function Router() {
   }, [pageId]);
 
   useEffect(() => {
+    if (displayOnly) {
+      document.title='Customer QR Display — MyOwnResto';
+      if(pathname!=='/display')navigateTo('/display',true);
+      return;
+    }
     if (publicRoute.kind !== 'none') {
       document.title =
         publicRoute.kind === 'track' ? 'Track Order — MyOwnResto' : 'Order Online — MyOwnResto';
@@ -94,8 +101,9 @@ function Router() {
     if (resolvedRoute.shouldReplaceUrl) {
       navigateTo(resolvedRoute.route.path, true);
     }
-  }, [pathname, publicRoute.kind, resolvedRoute]);
+  }, [pathname, publicRoute.kind, resolvedRoute,displayOnly]);
 
+  if(displayOnly)return <CustomerDisplay signedIn/>;
   if (publicRoute.kind === 'menu') {
     return (
       <PublicMenuPage
@@ -125,6 +133,7 @@ function Router() {
           const returnTo = pendingReturnToRef.current;
           pendingReturnToRef.current = null;
           setUser(u);
+          if(u.role==='qr_display'){navigateTo('/display',true);return;}
           const nextRoute = resolveAppRoute(returnTo || '/', u);
           const targetPath =
             nextRoute.kind === 'page' ? nextRoute.route.path : getDefaultAllowedRoute(u).path;

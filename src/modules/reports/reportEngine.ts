@@ -1,3 +1,4 @@
+import { fetchCatalog } from '../../api/menu';
 import { readOutletLedger } from '../accounting/services/outletLedger';
 import { serviceProfile } from '../multiOutlet/services/serviceProfiles';
 import type { OutletType } from '../multiOutlet/types/multiOutlet';
@@ -143,7 +144,7 @@ export async function generateReport(
   const ingredientsNeeded = is('item-purchase-report', 'stock-summary', 'stock-movement', 'low-stock-alert',
     'batch-expiry-report', 'wastage-report', 'audit-trail');
   const [
-    remoteOrders, localOrders, localPayments, menuItems, menuCats, remoteExpenses, localExpenses,
+    remoteOrders, localOrders, localPayments, {items: menuItems, categories: menuCats}, remoteExpenses, localExpenses,
     remoteShifts, localCashSessions, remoteCustomers, localCustomers, ingredients, invCats, units,
     recipes, ledger, batches, suppliers, purchaseInvoices, goodsReceipts, wastage, adjustments,
   ] = await Promise.all([
@@ -153,8 +154,9 @@ export async function generateReport(
     }) : [],
     orders ? getAllLocalOrders().catch(() => []) : [],
     is('payment-mode-report') ? getAllLocalPayments().catch(() => []) : [],
-    categories || taxLines || is('recipe-costing-report') ? apiFetch<any[]>('/api/v1/menu/items?view=report').catch(() => []) : [],
-    categories ? apiFetch<any[]>('/api/v1/menu/categories').catch(() => []) : [],
+    categories ? fetchCatalog<any>('report').catch(() => ({items: [], categories: []})) : taxLines || is('recipe-costing-report')
+      ? apiFetch<any[]>('/api/v1/menu/items?view=report').catch(() => []).then(items => ({items, categories: []}))
+      : { items: [], categories: [] },
     expenses ? apiFetch<any[]>('/api/v1/expenses').catch(() => []) : [],
     expenses ? localDb.accExpenses.toArray().catch(() => []) : [],
     shifts ? apiFetch<any[]>('/api/v1/shifts').catch(() => []) : [],

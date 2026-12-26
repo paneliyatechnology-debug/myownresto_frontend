@@ -12,7 +12,7 @@ import {
   X,
 } from '@phosphor-icons/react';
 import React, { useEffect, useMemo, useState } from 'react';
-import { apiFetch, formatRupees } from '../../../api/client';
+import { apiAction, apiFetch, formatRupees } from '../../../api/client';
 import { FieldLabel, PageGuide } from '../../../components/FormField';
 import { SelectDropdown } from '../../../components/SelectDropdown';
 import type { MenuItem } from '../../../types/pos';
@@ -233,7 +233,7 @@ export function RecipesTab({
           const usage = computeEffectiveIngredientBaseQty(line, ingredient, unitMap);
           return { ingredientId: ingredient.id, quantity: usage.effectiveQtyWithLoss / Math.max(1, Number(yieldServings || 1)) };
         });
-        await apiFetch('/api/v1/recipes', { method: 'POST',
+        await apiAction('/api/v1/recipes', { method: 'POST',
           body: JSON.stringify({ outletId, itemId: targetId, portionSize: '1 serving', items }) });
       } else await saveRecipe({
         outletId,
@@ -584,7 +584,7 @@ export function RecipesTab({
                               if (r.shared) {
                                 if (!window.confirm('Stop automatic stock deductions for ' + r.menuItemName + ' on all devices?')) return;
                                 try {
-                                  await apiFetch('/api/v1/recipes/' + r.id + '?outletId=' + encodeURIComponent(r.outletId || outletId || ''), { method: 'DELETE' });
+                                  await apiAction('/api/v1/recipes/' + r.id + '?outletId=' + encodeURIComponent(r.outletId || outletId || ''), { method: 'DELETE' });
                                 } catch (error) {
                                   onError(error instanceof Error ? error.message : 'Could not remove recipe');
                                   return;

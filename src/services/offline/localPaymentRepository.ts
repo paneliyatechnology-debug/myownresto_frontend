@@ -6,6 +6,7 @@ import type { LocalPayment, LocalPaymentStatus } from './syncTypes';
 export interface RecordOfflinePaymentsOptions {
   orderId: string;
   splits: PaymentSplitEntry[];
+  customer?: { customerName?: string; customerPhone?: string };
   isOnline: boolean;
   /**
    * When offline, cash payments can be marked Confirmed locally.
@@ -92,6 +93,7 @@ export async function recordLocalPayments(
         payload: {
           localOrderId: options.orderId,
           serverOrderId: order.serverOrderId,
+          ...options.customer,
           paymentId,
           method: payment.method,
           amountPaise: payment.amountPaise,
@@ -118,6 +120,7 @@ export async function recordLocalPayments(
   const isFullyCovered = confirmedOrRecordedPaise >= order.totalPaise;
 
   await db.orders.update(options.orderId, {
+    ...options.customer,
     paidPaise: confirmedOrRecordedPaise,
     paymentStatus: hasAwaiting ? 'AwaitingVerification' : isFullyCovered ? 'Confirmed' : 'Pending',
     orderStatus: isFullyCovered ? 'settled' : 'billed',

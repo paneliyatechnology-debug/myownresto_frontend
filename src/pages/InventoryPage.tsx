@@ -66,8 +66,8 @@ import type {
   WastageRecord,
 } from '../modules/inventory/types/inventory';
 import { localDb } from '../services/offline/localDatabase';
-import { loadMenuCache, saveMenuCache } from '../services/offline/localMenuRepository';
-import type { Category, MenuItem } from '../types/pos';
+import { loadMenuCache } from '../services/offline/localMenuRepository';
+import type { MenuItem } from '../types/pos';
 
 type InvTab =
   | 'dashboard'
@@ -262,12 +262,8 @@ export function InventoryPage() {
       if (cachedMenu.items.length > 0) {
         setMenuItems(cachedMenu.items);
       } else if (getToken()) {
-        const [remoteCats, remoteItems] = await Promise.all([
-          apiFetch<Category[]>(`/api/v1/menu/categories?outletId=${encodeURIComponent(outletId)}`).catch(() => []),
-          apiFetch<MenuItem[]>(`/api/v1/menu/items?view=register&outletId=${encodeURIComponent(outletId)}`).catch(() => []),
-        ]);
+        const remoteItems = await apiFetch<MenuItem[]>(`/api/v1/menu/items?view=report&outletId=${encodeURIComponent(outletId)}`).catch(() => []);
         if (remoteItems.length > 0) {
-          await saveMenuCache(outletId, remoteCats, remoteItems).catch(() => undefined);
           dishes = remoteItems;
           setMenuItems(remoteItems);
         }

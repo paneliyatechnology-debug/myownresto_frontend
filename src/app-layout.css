@@ -41,6 +41,7 @@
   .app-tabs :is([aria-current=page],[data-active=true]) {
     color:#074932; background:#e1f1e8; font-weight:800;
   }
+  .app-tabs button.quick-logout { margin-top:auto; color:#963b25; background:#fff4ee }
   .app-tabs svg { box-sizing:content-box; padding:5px 14px; border-radius:20px }
   .app-tabs :is([aria-current=page],[data-active=true]) svg { color:#f9da92; background:#074932 }
   .workspace .station-drawer { width:min(480px,100vw) }
@@ -65,6 +66,8 @@
   }
   .app-tabs :is(a,button) { flex:1; min-width:0; min-height:54px; gap:2px; font-size:clamp(10px,2.9vw,12px) }
   .app-tabs :is([aria-current=page],[data-active=true]) { background:transparent }
+  .app-tabs button.quick-logout {margin:0}
+  .app-tabs svg {padding-inline:8px}
   [data-keyboard] .workspace .app-tabs { display:none }
   .workspace .station-drawer { width:100vw }
   .workspace .station-bar { padding-inline:6px }

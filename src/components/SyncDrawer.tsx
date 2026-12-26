@@ -78,13 +78,15 @@ export function SyncDrawer({ open, onClose, networkState, summary }: SyncDrawerP
     setBusy(true);
     setNotice(null);
     try {
-      const res = await syncEngine.syncNow({ forceRetryFailed: true });
+      const res = await syncEngine.syncNow({ forceRetryFailed: true, waitIfRunning: true });
       setNotice(
         res.skippedReason
           ? `Sync skipped: ${res.skippedReason}`
           : `Processed ${res.processed} · Synced ${res.synced} · Failed ${res.failed}`,
       );
       await loadDetails();
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Sync could not finish. Check your connection and retry.');
     } finally {
       setBusy(false);
     }

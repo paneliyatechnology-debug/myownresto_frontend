@@ -1,4 +1,6 @@
-import { apiAction, apiFetch, backendUrl, getSessionUser } from '../../api/client';
+import { billCustomer } from './billCustomer';
+import { fetchCatalog } from '../../api/menu';
+import { apiAction, apiFetch, recentlyReachedApi, backendUrl, getSessionUser } from '../../api/client';
 import type { AreaInfo, Category, MenuItem, TableInfo } from '../../types/pos';
 import type {
   DeviceInfo,
@@ -56,6 +58,7 @@ function toCreateOrderPayload(payload: Record<string, unknown>) {
   return {
     ...(typeof payload.localOrderId === 'string' ? { clientOrderId: payload.localOrderId } : {}),
     orderType,
+    ...billCustomer(payload),
     ...(dineIn && typeof payload.tableId === 'string' ? { tableId: payload.tableId } : {}),
     items,
     ...(payload.discountValue !== undefined ? { discountValue: payload.discountValue, discountType: payload.discountType } : {}),
@@ -73,6 +76,7 @@ export class HttpSyncAdapter implements SyncAdapter {
   readonly mode = 'http' as const;
 
   async checkHealth(): Promise<{ ok: boolean; latencyMs: number; message?: string }> {
+    if (recentlyReachedApi()) return { ok: true, latencyMs: 0 };
     const start = Date.now();
     try {
       const res = await fetch(backendUrl('/api/v1/health'), { method: 'GET', cache: 'no-store' });
@@ -166,6 +170,7 @@ export class HttpSyncAdapter implements SyncAdapter {
               orderId: payload.serverOrderId || payload.localOrderId,
               amountPaise: payload.amountPaise,
               tenderedPaise: payload.tenderedPaise ?? payload.amountPaise,
+              ...billCustomer(payload),
               waiveShortfall: true,
               idempotencyKey: cashKey,
             }),
@@ -179,6 +184,7 @@ export class HttpSyncAdapter implements SyncAdapter {
         headers: syncHeaders(payload, idempotencyKey),
         body: JSON.stringify({
           orderId: payload.serverOrderId || payload.localOrderId,
+          ...billCustomer(payload),
           method: payload.method,
           amountPaise: payload.amountPaise,
           tenderedPaise: payload.tenderedPaise,
@@ -257,10 +263,7 @@ export class HttpSyncAdapter implements SyncAdapter {
   }
 
   async fetchMenu(): Promise<{ categories: Category[]; items: MenuItem[]; version: number }> {
-    const [categories, items] = await Promise.all([
-      apiFetch<Category[]>('/api/v1/menu/categories'),
-      apiFetch<MenuItem[]>('/api/v1/menu/items?view=register'),
-    ]);
+    const {categories, items} = await fetchCatalog();
     return { categories, items, version: Date.now() };
   }
 

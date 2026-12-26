@@ -1,3 +1,5 @@
+import { Sparkle } from '@phosphor-icons/react';
+import { RestoAssistant } from './components/RestoAssistant';
 import { CashSessions, Hierarchy, StaffTasks, OutletLedger, Reconciliation } from './components/AppPanels';
 import { AppDirectory } from './components/AppDirectory';
 import { desktopApp } from './services/desktop';
@@ -69,7 +71,7 @@ import {
   APP_ROUTES,
   type AppRouteId,
   type AppRouteMeta,
-  canAccessRoute,
+  canAccessRoute, canUseFeature,
   LOGIN_PATH,
   NAV_SECTIONS,
   navigateTo,
@@ -277,7 +279,10 @@ export default function Workspace({ user, setUser, activeNav, routeSearch }: Wor
     networkStatusService.start(desktopApp ? 15000 : 60000);
     syncScheduler.start();
     const unsubNet = networkStatusService.subscribe(setNetworkState);
-    const unsubSync = syncEngine.subscribe(setSyncSummary);
+    const liveSync = liveQuery(() => syncEngine.getSummary()).subscribe({
+      next: summary => { if (!cancelled) setSyncSummary(summary); },
+      error: () => { if (!cancelled) setNetworkState('server_unavailable'); },
+    });
 
     void runStartupRecovery({
       outletId,
@@ -315,7 +320,7 @@ export default function Workspace({ user, setUser, activeNav, routeSearch }: Wor
     return () => {
       cancelled = true;
       unsubNet();
-      unsubSync();
+      liveSync.unsubscribe();
       syncScheduler.stop();
       networkStatusService.stop();
     };
@@ -342,7 +347,10 @@ export default function Workspace({ user, setUser, activeNav, routeSearch }: Wor
   }, [currentOutletId]);
   const profile = serviceProfile(business?.id === currentOutletId ? business.type : undefined);
   const view = useMemo(() => businessView(serviceProfile(profile.type)), [profile.type]);
-  const activeLabel = view.label(tab, activeNav.label);
+  const panel = new URLSearchParams(routeSearch).get('panel');
+  const aiAllowed = canUseFeature('ai',user) && user.permissions.includes('view_reports');
+  const aiPage = aiAllowed && tab==='growth' && panel==='ai';
+  const activeLabel = aiPage ? 'MyOwnResto AI' : view.label(tab, activeNav.label);
   useEffect(() => { document.title = activeLabel + ' — MyOwnResto'; }, [activeLabel, tab]);
   const initials = user.name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase();
   const query = navQuery.trim().toLowerCase();
@@ -358,7 +366,7 @@ export default function Workspace({ user, setUser, activeNav, routeSearch }: Wor
   const links = visibleRoutes.filter((route) =>
     (view.label(route.id, route.label) + ' ' + view.section(route.section) + ' ' + route.label + (route.id === 'home' ? ' Dashboard' : '')).toLowerCase().includes(query));
 
-  const panel = new URLSearchParams(routeSearch).get('panel');
+
   const appTabs = APP_TABS.flatMap(([id, label]) => {
     const route = visibleRoutes.find(item => item.id === id);
     return route ? [{ route, label, Icon: ROUTE_ICONS[id] }] : [];
@@ -366,6 +374,12 @@ export default function Workspace({ user, setUser, activeNav, routeSearch }: Wor
   const moreActive = mobileNavOpen || !appTabs.some(({ route }) => route.id === tab);
   const kitchenOnly = tab === 'kds' && !APP_ROUTES.some(r => r.id !== 'kds' && canAccessRoute(r.id, user));
   const signOut = () => {
+    if ((syncSummary.queuedOps || syncSummary.failedOps || syncSummary.unresolvedConflicts) &&
+        !window.confirm('Some changes are not synced. Sign out anyway?')) {
+      setMobileNavOpen(false);
+      setSyncDrawerOpen(true);
+      return;
+    }
     logoutSession();
     setUser(null);
     navigateTo(LOGIN_PATH, true);
@@ -386,6 +400,14 @@ export default function Workspace({ user, setUser, activeNav, routeSearch }: Wor
     navigateTo(item.path);
   };
 
+  const showAI = aiAllowed && visibleRoutes.some(r=>r.id==='growth');
+  const matchesAI = showAI && 'myownresto ai assistant સહાયક'.includes(query);
+  const openAI = () => {
+    setMobileNavOpen(false);
+    setNavQuery('');
+    navigateTo('/growth?panel=ai');
+  };
+
   const sidebarBody = (compact: boolean) => (
     <>
       <div className="station-brand">
@@ -404,7 +426,7 @@ export default function Workspace({ user, setUser, activeNav, routeSearch }: Wor
                 e.stopPropagation();
                 setNavQuery('');
               }
-              if (e.key === 'Enter' && links.length === 1) {
+              if (e.key === 'Enter' && matchesAI && (query==='ai' || !links.length)) { e.preventDefault(); openAI(); } else if (e.key === 'Enter' && links.length === 1) {
                 e.preventDefault();
                 openPage(links[0]);
               }
@@ -412,7 +434,11 @@ export default function Workspace({ user, setUser, activeNav, routeSearch }: Wor
         </label>
       )}
       <nav aria-label="Restaurant workspace" className="station-nav">
-        {!links.length && <p className="station-empty" role="status">No matching pages</p>}
+        {matchesAI && <button type="button" onClick={openAI} title="MyOwnResto AI" aria-label="MyOwnResto AI"
+          aria-current={aiPage?'page':undefined} className="resto-ai-launch">
+          <Sparkle size={19} weight="fill"/>{!compact && <span>MyOwnResto AI</span>}
+        </button>}
+        {!matchesAI && !links.length && <p className="station-empty" role="status">No matching pages</p>}
         {NAV_SECTIONS.map((section) => {
           const items = links.filter((item) => item.section === section);
           if (!items.length) return null;
@@ -432,7 +458,7 @@ export default function Workspace({ user, setUser, activeNav, routeSearch }: Wor
                   const label = view.label(item.id, item.label);
                   return (
                     <a key={item.id} href={item.path} data-tour={`nav-${item.id}`}
-                      aria-current={tab === item.id ? 'page' : undefined}
+                      aria-current={!aiPage && tab === item.id ? 'page' : undefined}
                       title={compact ? label : undefined} aria-label={label}
                       onClick={(e) => {
                         if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
@@ -501,6 +527,9 @@ export default function Workspace({ user, setUser, activeNav, routeSearch }: Wor
             {tab === 'pos' && posPill?.hasItems
               ? <div className="station-sum num">{posPill.label} · {formatRupees(posPill.totalPaise)}</div>
               : <ServiceClock />}
+            {showAI && <button className="resto-ai-launch resto-ai-quick" title="MyOwnResto AI" aria-label="Open MyOwnResto AI" type="button" onClick={openAI}>
+              <Sparkle size={16} weight="fill"/>AI
+            </button>}
             <div data-tour="sync-status">
               <SyncStatusBadge
                 networkState={networkState}
@@ -535,7 +564,7 @@ export default function Workspace({ user, setUser, activeNav, routeSearch }: Wor
               animate={tab === 'pos' ? { opacity: 1 } : { opacity: 1, y: 0 }}
               exit={tab === 'pos' ? { opacity: 1 } : { opacity: 0, y: -3 }}
               transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
-              className={tab === 'pos' ? 'station-pos' : 'station-page'}
+              className={tab === 'pos' || aiPage ? 'station-pos' : 'station-page'}
             >
               <PageIconContext.Provider value={PageIcon}>
               <Suspense fallback={<PageLoading />}>
@@ -555,7 +584,8 @@ export default function Workspace({ user, setUser, activeNav, routeSearch }: Wor
                 {tab === 'bookings' && <pages.BookingsPage/>}
                 {tab === 'kiosk' && <pages.KioskPage/>}
                 {tab === 'cloud_backup' && <pages.CloudPage/>}
-                {tab === 'growth' && <ChannelsGrowthPage key={[user.role,...user.permissions,...user.planFeatures||[]].join()} features={user.planFeatures} />}
+                {aiPage && <div className="flex h-full min-h-0 w-full flex-col p-2 sm:p-3 lg:p-4"><RestoAssistant fullHeight key={currentOutletId+user.id} identity={user.id} has={key=>canUseFeature(key,user)} editMenu={canUseFeature('menu',user) && user.permissions.includes('edit_menu')} canCreateOrder={canUseFeature('pos',user) && user.permissions.includes('create_order')}/></div>}
+                {tab === 'growth' && !aiPage && <ChannelsGrowthPage key={[user.role,...user.permissions,...user.planFeatures||[]].join()} features={user.planFeatures} />}
                 {tab === 'subscription' && <SubscriptionPage />}
                 {tab === 'settings' && <SettingsPage />}
                 {tab === 'staff' && (panel==='tasks'?<StaffTasks/>:<SettingsPage section="staff" />)}
@@ -586,6 +616,9 @@ export default function Workspace({ user, setUser, activeNav, routeSearch }: Wor
             data-active={moreActive} onClick={() => setMobileNavOpen(true)}>
             <SquaresFour size={23} weight={moreActive ? 'fill' : 'regular'} />
             More
+          </button>
+          <button type="button" className="quick-logout" onClick={signOut}>
+            <SignOut size={22} />Logout
           </button>
         </nav>
       )}

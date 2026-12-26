@@ -197,7 +197,7 @@ export async function removeCollaborativeOrderItem(
 
 export async function sendCollaborativeKot(
   orderId: string,
-  options?: { print?: boolean },
+  options?: { print?: boolean; customer?: { customerName?: string; customerPhone?: string } },
 ): Promise<{
   kots: Array<Pick<ServerKotTicket, 'id' | 'kitchenStation'>>;
   unprintedStations?: string[];
@@ -205,6 +205,7 @@ export async function sendCollaborativeKot(
   const printParam = options?.print ? '&print=1' : '';
   return apiFetch(`/api/v1/orders/${encodeURIComponent(orderId)}/kot?view=sync${printParam}`, {
     method: 'POST',
+    body: options?.customer ? JSON.stringify(options.customer) : undefined,
   });
 }
 

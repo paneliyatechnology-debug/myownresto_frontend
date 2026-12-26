@@ -216,6 +216,8 @@ export async function updateLocalOrder(
         payload: {
           localOrderId,
           serverOrderId: existing.serverOrderId,
+          customerName: updated.customerName,
+          customerPhone: updated.customerPhone,
           orderNumber: updated.orderNumber,
           tenantId: updated.tenantId,
           outletId: updated.outletId,

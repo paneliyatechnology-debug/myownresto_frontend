@@ -35,6 +35,7 @@ interface Outlet {
 }
 
 interface StaffUser {
+  email?: string | null;
   id: string;
   name: string;
   phone: string | null;
@@ -127,7 +128,7 @@ export function SettingsPage({ section = 'settings' }: { section?: 'settings' | 
   const [staffForm, setStaffForm] = useState({
     outletId: '',
     name: '',
-    phone: '',
+    phone: '', email: '',
     role: 'cashier',
     pin: '',
   });
@@ -152,7 +153,7 @@ export function SettingsPage({ section = 'settings' }: { section?: 'settings' | 
   const devices=user?.permissions.includes('manage_devices');
   const audit=user?.permissions.includes('view_audit_logs');
   const canEdit = user?.permissions.includes('manage_outlets');
-  const staffPages = usePagination(staff.filter((s) => `${s.name} ${s.phone || ''} ${s.role || ''}`.toLowerCase().includes(staffSearch.trim().toLowerCase())), staffSearch);
+  const staffPages = usePagination(staff.filter((s) => `${s.name} ${s.phone || ''} ${s.email || ''} ${s.role || ''}`.toLowerCase().includes(staffSearch.trim().toLowerCase())), staffSearch);
 
   const load = async () => {
     try {
@@ -210,7 +211,7 @@ export function SettingsPage({ section = 'settings' }: { section?: 'settings' | 
     try {
       setErr(null);
       await apiAction('/api/v1/staff', { method: 'POST', body: JSON.stringify({ ...staffForm, phone: staffForm.phone.replace(/[\s()-]/g, '') }) });
-      setStaffForm((f) => ({ ...f, name: '', phone: '', pin: '' }));
+      setStaffForm((f) => ({ ...f, name: '', phone: '', email: '', pin: '' }));
       setShowStaffForm(false);
       setMsg('Staff member added');
       await load();
@@ -257,7 +258,7 @@ export function SettingsPage({ section = 'settings' }: { section?: 'settings' | 
       setSavingStaff(true);
       const original = staff.find((s) => s.id === editingStaff.id);
       const roleChanged = editingStaff.role && editingStaff.role !== original?.role;
-      await apiAction(`/api/v1/staff/${editingStaff.id}`, { method: 'PATCH', body: JSON.stringify({ name: editingStaff.name.trim(), phone: editingStaff.phone?.replace(/[\s()-]/g, '') || undefined, outletId: editingStaff.outletId, ...(roleChanged ? { role: editingStaff.role } : {}) }) });
+      await apiAction(`/api/v1/staff/${editingStaff.id}`, { method: 'PATCH', body: JSON.stringify({ name: editingStaff.name.trim(), email: editingStaff.email?.trim() || null, phone: editingStaff.phone?.replace(/[\s()-]/g, '') || undefined, outletId: editingStaff.outletId, ...(roleChanged ? { role: editingStaff.role } : {}) }) });
       setEditingStaff(null); setMsg(roleChanged ? 'Staff role updated. Connected sessions will refresh automatically.' : 'Staff member updated'); await load();
     } catch (e) { setErr(e instanceof Error ? e.message : 'Could not update staff member'); }
     finally { setSavingStaff(false); }
@@ -445,9 +446,11 @@ export function SettingsPage({ section = 'settings' }: { section?: 'settings' | 
                   <option value="cashier">Cashier</option>
                   <option value="waiter">Waiter</option>
                   <option value="kitchen">Kitchen</option>
+                  {user?.role==='owner' && <option value="qr_display">QR Display · Screen only</option>}
                 </select>
               </FieldLabel>
             </div>
+            {staffForm.role==='qr_display' && <p className="rounded-xl bg-emerald-50 p-3 text-sm">Use a separate phone number and PIN. Sign in on the customer screen to show pending QR codes for this outlet. Staff data and payment controls are hidden.</p>}
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <FieldLabel label="Staff Name" required>
                 <input
@@ -469,9 +472,10 @@ export function SettingsPage({ section = 'settings' }: { section?: 'settings' | 
                 />
               </FieldLabel>
             </div>
-            <FieldLabel label="Registered phone number" required hint="Include country code, e.g. +919876543210">
+            <FieldLabel label="Registered phone number" required hint="+91 is optional">
               <input type="tel" required value={staffForm.phone} onChange={(e) => setStaffForm({ ...staffForm, phone: e.target.value })} placeholder="+919876543210" className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none" />
             </FieldLabel>
+            <FieldLabel label="Login email (optional)"><input className="app-control w-full" type="email" maxLength={254} placeholder="name@example.com" value={staffForm.email || ''} onChange={e => setStaffForm({ ...staffForm, email: e.target.value })} /></FieldLabel>
             <button type="submit" className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700">
               Add Staff Member
             </button>
@@ -509,10 +513,11 @@ export function SettingsPage({ section = 'settings' }: { section?: 'settings' | 
           <div className="space-y-4 p-6">
             {err && <div role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{err}</div>}
             <FieldLabel label="Full name" required><input required className="app-control w-full" value={editingStaff.name} onChange={(e) => setEditingStaff({ ...editingStaff, name: e.target.value })} /></FieldLabel>
-            <FieldLabel label="Registered phone number" hint="Include country code"><input type="tel" className="app-control w-full" value={editingStaff.phone || ''} onChange={(e) => setEditingStaff({ ...editingStaff, phone: e.target.value || null })} placeholder="+919876543210" /></FieldLabel>
+            <FieldLabel label="Registered phone number" hint="+91 is optional"><input type="tel" className="app-control w-full" value={editingStaff.phone || ''} onChange={(e) => setEditingStaff({ ...editingStaff, phone: e.target.value || null })} placeholder="+919876543210" /></FieldLabel>
+            <FieldLabel label="Login email (optional)"><input className="app-control w-full" type="email" maxLength={254} placeholder="name@example.com" value={editingStaff.email || ''} onChange={e => setEditingStaff({ ...editingStaff, email: e.target.value })} /></FieldLabel>
             <div className="grid gap-4 sm:grid-cols-2">
               <FieldLabel label="Assigned outlet" required><select required className="app-control w-full" value={editingStaff.outletId} onChange={(e) => setEditingStaff({ ...editingStaff, outletId: e.target.value })}>{outlets.filter((o) => o.isActive || o.id === editingStaff.outletId).map((o) => <option key={o.id} value={o.id} disabled={!o.isActive}>{o.name}{!o.isActive ? ' (inactive)' : ''}</option>)}</select></FieldLabel>
-              <FieldLabel label="Role" required><select required className="app-control w-full capitalize" value={editingStaff.role || ''} disabled={editingStaff.id === user?.id || editingStaff.role === 'owner' || (editingStaff.role === 'manager' && user?.role !== 'owner')} onChange={(e) => setEditingStaff({ ...editingStaff, role: e.target.value })}><option value="" disabled>Role unavailable</option>{editingStaff.role === 'owner' && <option value="owner">Owner</option>}{(user?.role === 'owner' || editingStaff.role === 'manager') && <option value="manager">Manager</option>}<option value="cashier">Cashier</option><option value="waiter">Waiter</option><option value="kitchen">Kitchen</option></select></FieldLabel>
+              <FieldLabel label="Role" required><select required className="app-control w-full capitalize" value={editingStaff.role || ''} disabled={editingStaff.role==='qr_display' || editingStaff.id === user?.id || editingStaff.role === 'owner' || (editingStaff.role === 'manager' && user?.role !== 'owner')} onChange={(e) => setEditingStaff({ ...editingStaff, role: e.target.value })}><option value="" disabled>Role unavailable</option>{editingStaff.role === 'owner' && <option value="owner">Owner</option>}{(user?.role === 'owner' || editingStaff.role === 'manager') && <option value="manager">Manager</option>}<option value="cashier">Cashier</option><option value="waiter">Waiter</option><option value="kitchen">Kitchen</option>{editingStaff.role==='qr_display' && <option value="qr_display">QR Display</option>}</select></FieldLabel>
             </div>
             <p className="rounded-xl bg-blue-50 px-3 py-2.5 text-xs leading-relaxed text-blue-800">Role changes update connected staff sessions automatically.</p>
           </div>

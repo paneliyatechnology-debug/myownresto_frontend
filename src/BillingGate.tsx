@@ -37,8 +37,8 @@ export function BillingGate({user,children,showHistory,onUser}:{onUser:(u:Sessio
         return false;
       }finally{loading=false}
     };
-    void refresh();
-    const stop=pollVisible(refresh,60000);
+    queueMicrotask(() => { if (!stopped) void refresh(); });
+    const stop=pollVisible(refresh,60000,30000);
     window.addEventListener('billing-update',refresh);
     return ()=>{stopped=true;stop();window.removeEventListener('billing-update',refresh)};
   },[key]);

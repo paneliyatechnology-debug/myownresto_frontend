@@ -1,0 +1,36 @@
+.service-desk { --desk-ink:#103e34; --desk-line:#e2e7de; color:var(--desk-ink); min-width:0 }
+.service-desk :is(input:not([type=checkbox]),select,button) { max-width:100%; min-height:38px }
+.service-desk :is(input,select):focus-visible,.service-desk button:focus-visible {outline:3px solid #23966e50;outline-offset:2px}
+.service-desk button:disabled {opacity:.55;cursor:not-allowed}
+.service-desk .page-heading h2 {font-size:clamp(22px,2vw,30px)}
+.desk-stats {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:16px;background:var(--desk-ink);color:#fcfaf3;padding:14px 0}
+.desk-stats div {display:flex;gap:6px;align-items:center;justify-content:space-between;padding:0 clamp(10px,2vw,26px);font-size:13px}
+.desk-stats div+div {border-left:1px solid #ffffff38}
+.desk-stats strong {font-size:22px;color:#ffe2aa;font-variant-numeric:tabular-nums}
+.service-desk :is(.desk-entry,.desk-list,.desk-order) {border:1px solid var(--desk-line);background:white;border-radius:16px;box-shadow:0 3px 10px #16392d05;overflow-wrap:anywhere}
+.desk-list h3 {font-size:16px;margin:0 0 10px}
+.desk-list>p {text-align:center;color:#587069;border:1px dashed var(--desk-line);border-radius:12px}
+.desk-guest {padding:14px 0;border-top:1px solid var(--desk-line)}
+.desk-guest:last-child {padding-bottom:0}
+.desk-guest p {font-size:13px;color:#56665e}
+.desk-guest button,.desk-guest a.app-secondary {font-size:12px;padding:7px 12px}
+.desk-guest button:last-child {color:#a53620}
+.desk-filters {display:flex;gap:6px;flex-wrap:wrap}
+.desk-filters button {display:flex;align-items:center;gap:6px;border:1px solid var(--desk-line);font-weight:600;background:white;padding:6px 11px;font-size:12px;border-radius:11px}
+.desk-filters span {padding:1px 6px;border-radius:6px;background:#edf2eb;font-variant-numeric:tabular-nums}
+.desk-filters button[aria-pressed=true],.online-desk .switch-set button[aria-pressed=true] {background:var(--desk-ink);color:white}
+.desk-filters button[aria-pressed=true] span {color:#ffe2aa;background:#ffffff21}
+.online-desk .switch-set svg {color:inherit}
+.online-desk .desk-order button,.online-desk form button[type=submit] {border-radius:10px;font-size:13px}
+.online-desk .desk-order button.bg-blue-600,.online-desk form button[type=submit]{background:var(--desk-ink);color:white}
+.online-desk form>div {min-width:0;max-width:100%}
+@media(max-width:640px){
+  .desk-stats div {flex-direction:column;font-size:12px}
+  .desk-stats strong {font-size:19px}
+  .desk-filters {flex-wrap:nowrap;overflow-x:auto;padding-bottom:5px}
+  .desk-filters button {white-space:nowrap}
+  .service-desk :is(.desk-entry,.desk-list,.desk-order) {padding:12px}
+  .online-desk .switch-set {display:flex;flex-wrap:wrap;width:100%}
+  .online-desk .switch-set button {flex:1 1 auto;padding:7px 9px}
+  .online-desk form>div {width:100%}
+}

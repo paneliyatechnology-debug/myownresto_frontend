@@ -1,6 +1,9 @@
+import { registerKey } from '../components/CustomerDisplay';
+import type { PosQr } from '../components/PaymentModal';
+import { fetchCatalog } from '../api/menu';
 import { submitSharedSettlement } from '../services/sharedSettlement';
 import { RegisterFeed } from '../services/realtime/registerFeed';
-import { obsoleteHolds, planTableSwitch } from '../modules/pos/tableSwitch';
+import { manualHold, registerBills, obsoleteHolds, planTableSwitch } from '../modules/pos/tableSwitch';
 import {pollVisible} from '../api/poll';
 import {usePlanFeature} from '../PlanFeatures';
 import { offeredFor, serviceProfile } from '../modules/multiOutlet/services/serviceProfiles';
@@ -62,6 +65,7 @@ import {
   saveHeldOrderLocal,
   updateLocalOrder,
 } from '../services/offline/localOrderRepository';
+import { billCustomer } from '../services/offline/billCustomer';
 import { recordLocalPayments } from '../services/offline/localPaymentRepository';
 import { localDb } from '../services/offline/localDatabase';
 import { syncEngine } from '../services/offline/offlineRuntime';
@@ -162,7 +166,7 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
   const [customerName, setCustomerName] = useState<string>('');
   const [customerPhone, setCustomerPhone] = useState<string>('');
   const [deliveryAddress, setDeliveryAddress] = useState<string>('');
-  const [deliveryChargeRupees, setDeliveryChargeRupees] = useState<string>('0');
+  const [deliveryChargeRupees, setDeliveryChargeRupees] = useState<string>('');
 
   const [cart, setCart] = useState<CartLine[]>(() => {
     try {
@@ -172,6 +176,7 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
     }
   });
   const [heldOrders, setHeldOrders] = useState<HeldOrder[]>([]);
+  const manualCount = heldOrders.filter(manualHold).length;
   const heldRef = useRef(heldOrders);
   heldRef.current = heldOrders;
 
@@ -212,7 +217,7 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
   const [collabCancelStatus, setCollabCancelStatus] = useState<'none' | 'pending_approval' | 'approved' | 'rejected'>('none');
   const [voidModalOpen, setVoidModalOpen] = useState<boolean>(false);
   const [voidReasonText, setVoidReasonText] = useState<string>('');
-  const [upiQrPayload, setUpiQrPayload] = useState<string | null>(null);
+  const [upiQrPayload, setUpiQrPayload] = useState<PosQr | null>(null);
 
   const loyaltyAllowed=usePlanFeature('loyalty');
   const couponsAllowed=usePlanFeature('adstudio');
@@ -240,6 +245,28 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
   const [paymentOpen, setPaymentOpen] = useState(false);
   const settlement = useRef<AbortController | null>(null);
   const wasDisconnected = useRef(false);
+  const adjustmentsEdited = useRef(false);
+  const currentGuest = (name = customerName, phone = customerPhone) => {
+    const guest = billCustomer({customerName: selectedCustomer?.customer.name || name, customerPhone: selectedCustomer?.customer.phone || phone});
+    if (!selectedCustomer && phone.trim() && !guest.customerPhone) throw new Error('Enter a 10-digit mobile number or leave it empty.');
+    return guest;
+  };
+  const resetBillDetails = () => {
+    adjustmentsEdited.current = false;
+    setDeliveryAddress('');
+    setDeliveryChargeRupees('');
+    setCustomerName('');
+    setCustomerPhone('');
+    setDiscountType('percent');
+    setDiscountInput(0);
+    setServiceChargeRate(0);
+    setUseIgst(false);
+    setCouponCode('');
+    setAppliedCouponId(null);
+    setAppliedCouponDiscountPaise(0);
+    setPointsToRedeem(0);
+    setSelectedCustomer(null);
+  };
   const reviewedVersion = useRef<number | undefined>(undefined);
   useEffect(() => {
     if (paymentOpen && reviewedVersion.current !== undefined && reviewedVersion.current !== collabVersion) {
@@ -295,7 +322,7 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
     setDiscountType(discountType === 'percent' ? 'percent' : 'flat');
     setDiscountInput((Number(discountValue) || 0) / (discountType === 'percent' ? 1 : 100));
     setServiceChargeRate(Number(rate) || 0);
-    setDeliveryChargeRupees(String(delivery / 100));
+    setDeliveryChargeRupees(delivery > 0 ? String(delivery / 100) : '');
   };
 
   const applyCollaborativeSnapshot = async (
@@ -312,6 +339,12 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
 
   const mirrorSnapshot = async (snap: CollaborativeOrderSnapshot, menuLookup: MenuItem[], epoch: number) => {
     if (snap.order.id !== collabOrderIdRef.current) {
+      adjustmentsEdited.current = false;
+      if (collabOrderIdRef.current) {
+        setSelectedCustomer(null);
+        setCustomerName('');
+        setCustomerPhone('');
+      }
       restoreCharges(snap.order.discountValue, snap.order.discountType, snap.order.serviceChargeRate, snap.order.deliveryChargePaise);
     }
     const lines = mapServerItemsToCartLines(snap.items || [], menuLookup);
@@ -708,13 +741,17 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
         setAreas(cachedTables.areas);
         setTables(cachedTables.tables);
       }
-      setHeldOrders(localHeld.filter(h => !h.outletId || h.outletId === outletId));
+      const ids = [...new Set(localHeld.flatMap(h => h.activeOrderId ? [h.activeOrderId] : []))];
+      const localOrders = ids.length ? await localDb.orders.bulkGet(ids) : [];
+      const bills = registerBills(localHeld, outletId, sessionUser?.id,
+        new Map(localOrders.flatMap(order => order ? [[order.id, order] as const] : [])),
+        sessionUser?.role === 'owner');
+      setHeldOrders(bills);
 
       // 2. Refresh from API if online; never wipe cached menu if API is unreachable
       try {
-        const [cats, menuItems, tblData] = await Promise.all([
-          apiFetch<Category[]>('/api/v1/menu/categories'),
-          apiFetch<MenuItem[]>('/api/v1/menu/items?view=register'),
+        const [{ categories: cats, items: menuItems, imageRevision }, tblData] = await Promise.all([
+          fetchCatalog("register", undefined, cachedMenu),
           !hasTables ? null : (getToken()
             ? fetchLiveTables(outletId, 'pos').catch(() =>
                 apiFetch<{ areas: AreaInfo[]; tables: TableInfo[] }>('/api/v1/tables'),
@@ -730,11 +767,11 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
         if (tblData) {
           setAreas(tblData.areas || []);
           setTables(tblData.tables || []);
-          retireHolds(obsoleteHolds(localHeld, tblData.tables || [], outletId));
+          retireHolds(obsoleteHolds(bills, tblData.tables || [], outletId));
         }
         setMenuStale(false);
         await Promise.all([
-          saveMenuCache(outletId, cats, menuItems),
+          saveMenuCache(outletId, cats, menuItems, 1, localDb, imageRevision),
           tblData && saveTableCache(outletId, tblData.areas || [], tblData.tables || []),
         ]);
         const pendingOpenId = sessionStorage.getItem(OPEN_POS_ORDER_KEY);
@@ -744,9 +781,12 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
         } else if (activeOrderId) {
           const localOrd = await localDb.orders.get(activeOrderId).catch(() => undefined);
           const serverId = localOrd ? localOrd.serverOrderId : activeOrderId;
-          const srvMatch = serverId && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(serverId)
-            ? await apiFetch<{ id: string; status: string }>(`/api/v1/orders/${serverId}/status`).catch(() => null)
+          const epoch = billEpoch.current;
+          const snapshot = serverId && getToken() && /^[a-f0-9-]{36}$/i.test(serverId)
+            ? await fetchCollaborativeOrder(serverId).catch(() => null)
             : null;
+          if (epoch !== billEpoch.current) return;
+          const srvMatch = snapshot?.order;
           const resolvedStatus = srvMatch?.status || localOrd?.orderStatus;
           if (resolvedStatus === 'settled' || resolvedStatus === 'void') {
             if (localOrd && srvMatch && localOrd.orderStatus !== srvMatch.status) {
@@ -755,6 +795,7 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
                 .catch(() => undefined);
             }
             setCart([]);
+            resetBillDetails();
             setActiveOrderId(null);
             setCollabOrderId(null);
             collabOrderIdRef.current = null;
@@ -763,14 +804,8 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
             localStorage.removeItem(ACTIVE_ORDER_CTX_KEY);
             localStorage.removeItem(ACTIVE_CART_KEY);
             toast('info', `Order ${activeOrderNumber} is already ${resolvedStatus}. Started a fresh bill.`);
-          } else if (getToken() && (srvMatch?.id || localOrd?.serverOrderId)) {
-            const targetId = srvMatch?.id || localOrd?.serverOrderId;
-            if (targetId) {
-              const epoch = billEpoch.current;
-              void fetchCollaborativeOrder(targetId)
-                .then((snap) => { if (epoch === billEpoch.current) return applyCollaborativeSnapshot(snap, availableLive); })
-                .catch(() => undefined);
-            }
+          } else if (snapshot) {
+            await applyCollaborativeSnapshot(snapshot, availableLive);
           }
         }
       } catch (e) {
@@ -786,7 +821,10 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
   };
 
   useEffect(() => {
-    void loadData();
+    // StrictMode remounts the effect before the first asynchronous cache read completes.
+    let active = true;
+    queueMicrotask(() => { if (active) void loadData(); });
+    return () => { active = false; };
   }, [outletId]);
 
   useEffect(() => {
@@ -850,6 +888,7 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
           }).catch(() => toast('info', 'Refresh order history to update the local bill.'));
           billEpoch.current++;
           setCart([]);
+          resetBillDetails();
           setCollabOrderId(null);
           collabOrderIdRef.current = null;
           setCollabVersion(1);
@@ -912,7 +951,7 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
     });
 
     // Host check-ins can change the floor before any order socket event.
-    const stopFloor = pollVisible(fetchLatestTables,30000);
+    const stopFloor = pollVisible(fetchLatestTables,30000,10000);
     return () => {
       stopFloor();
       disposed = true;
@@ -1258,6 +1297,8 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
   const parkBill = async (savedOrder?: { id: string; orderNumber: string }, nextType = profile.first, automatic = false) => {
     const tbl = tables.find((t) => t.id === selectedTableId);
     const held: HeldOrder = {
+      heldBy: sessionUser?.id,
+      holdSource: automatic ? 'switch' : 'manual',
       id: crypto.randomUUID(),
       outletId,
       liveOrderId: orderType === 'dine_in' ? collabOrderId : null,
@@ -1278,8 +1319,9 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
       discountValue: discountInput,
       cart: savedOrder ? cart.map((line) => ({ ...line, kotSentQty: line.quantity })) : cart,
     };
+    const saveShortcut = cart.some(line => line.quantity > 0);
     try {
-      await saveHeldOrderLocal({ ...held, updatedAt: new Date().toISOString() });
+      if (saveShortcut) await saveHeldOrderLocal({ ...held, updatedAt: new Date().toISOString() });
     } catch {
       toast('error', 'Could not save this bill. Your current order is still open.');
       return false;
@@ -1303,8 +1345,9 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
     setDiscountType('percent');
     setTicketOpen(false);
     setShowMenu(true);
-    setHeldOrders((p) => [held, ...p]);
+    if (saveShortcut) setHeldOrders(p => [held, ...p]);
     setCart([]);
+    resetBillDetails();
     setActiveOrderId(null);
     setActiveOrderNumber('NEW-BILL');
     setSelectedTableId('');
@@ -1313,10 +1356,10 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
     setCustomerName('');
     setCustomerPhone('');
     setDeliveryAddress('');
-    setDeliveryChargeRupees('0');
+    setDeliveryChargeRupees('');
     setDiscountInput(0);
     setServiceChargeRate(0);
-    if (!automatic) toast('info', `Order placed on hold (${held.label})`);
+    if (!automatic && saveShortcut) toast('info', `Order placed on hold (${held.label})`);
     return true;
   };
 
@@ -1335,10 +1378,13 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
     setPointsToRedeem(held.pointsToRedeem ?? 0);
   };
 
+  const selectedShortcut = useRef<string | null>(null);
   // Opening the same table from the floor also consumes its held shortcut.
   useEffect(() => {
     if (!collabOrderId) return;
-    const held = heldOrders.find(h => h.liveOrderId === collabOrderId);
+    const held = heldOrders.find(h => h.liveOrderId === collabOrderId &&
+      (h.heldBy === sessionUser?.id || h.id === selectedShortcut.current));
+    selectedShortcut.current = null;
     if (!held) return;
     restoreHeldDetails(held);
     setHeldOrders(prev => prev.filter(h => h.id !== held.id));
@@ -1356,6 +1402,7 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
     if (held.liveOrderId) {
       pendingWrites.current++;
       try {
+        selectedShortcut.current = held.id;
         const snap = await fetchAndJoinOrder(held.liveOrderId);
         if (['settled', 'void'].includes(snap.order.status)) {
           await deleteHeldOrderLocal(held.id);
@@ -1366,6 +1413,7 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
         }
         setHeldDrawerOpen(false);
       } catch {
+        selectedShortcut.current = null;
         toast('error', 'Reconnect to open the latest table order.');
       } finally {
         pendingWrites.current--;
@@ -1374,14 +1422,18 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
     }
     if (held.activeOrderId) {
       const order = await localDb.orders.get(held.activeOrderId);
-      if (!order || ['settled', 'void'].includes(order.orderStatus)) { toast('error', 'This held order is no longer open'); return; }
+      if (!order || order.outletId !== outletId || ['settled', 'void'].includes(order.orderStatus)) {
+        setHeldOrders(prev => prev.filter(h => h.id !== held.id));
+        toast('info', 'This saved bill is no longer open.');
+        return;
+      }
     }
     setOrderType(held.orderType);
     setSelectedTableId(held.tableId);
     setGuestCount(held.guestCount);
     restoreHeldDetails(held);
     setCenterView('menu');
-    setDeliveryChargeRupees((held.deliveryChargePaise / 100).toString());
+    setDeliveryChargeRupees(held.deliveryChargePaise > 0 ? String(held.deliveryChargePaise / 100) : '');
 
     setCart(held.cart);
     setActiveOrderId(held.activeOrderId || null);
@@ -1404,7 +1456,7 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
       return;
     }
     const { held, assignCart, park } = planTableSwitch(
-      { selectedTableId, activeOrderId, collabOrderId, hasItems: cart.length > 0 }, table, heldOrders,
+      { selectedTableId, activeOrderId, collabOrderId, hasItems: cart.length > 0 }, table, heldOrders.filter(h => Boolean(h.heldBy)),
     );
     if (table && table.status !== 'free' && !table.activeOrderId && !held && !isCollabMode) {
       toast('info', 'Reconnect to open this table.');
@@ -1435,6 +1487,7 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
   });
 
   const ensureLocalOrder = async (): Promise<{ id: string; orderNumber: string }> => {
+    currentGuest();
     if (orderType === 'dine_in') {
       const table = tables.find((t) => t.id === selectedTableId);
       if (!table) throw new Error('Select an available table first');
@@ -1511,7 +1564,7 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
           const epoch = billEpoch.current;
           await registerFeed.beforeTicket();
           if (billEpoch.current !== epoch || collabOrderIdRef.current !== collabOrderId) return;
-          const res = await sendCollaborativeKot(collabOrderId, { print: true });
+          const res = await sendCollaborativeKot(collabOrderId, { print: true, customer: currentGuest() });
           await refreshActiveCollabOrder(collabOrderId);
           const failedStations = res.unprintedStations ?? [];
           if (failedStations.length > 0) {
@@ -1651,13 +1704,14 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
     try {
       if (isCollabMode && collabOrderId) {
         if (cart.some((c) => c.quantity > c.kotSentQty)) {
-          await sendCollaborativeKot(collabOrderId);
+          await sendCollaborativeKot(collabOrderId, { customer: currentGuest() });
         }
+        const editedVersion = collabVersionRef.current;
         const latest = await fetchCollaborativeOrder(collabOrderId);
         if (collabOrderIdRef.current !== collabOrderId) return;
         await applyCollaborativeSnapshot(latest);
         if (collabOrderIdRef.current !== collabOrderId || ['settled', 'void'].includes(latest.order.status)) return;
-        if (latest.order.version !== collabVersionRef.current || latest.order.totalPaise !== breakdown.grandTotalPaise) {
+        if (latest.order.version !== collabVersionRef.current || (latest.order.totalPaise !== breakdown.grandTotalPaise && !(canGiveDiscount && adjustmentsEdited.current && editedVersion === latest.order.version))) {
           toast('info', 'Bill changed. Review the items and total, then reopen payment.');
           return;
         }
@@ -1685,30 +1739,18 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
   };
 
   const handleRequestUpiQr = async () => {
-    if (!activeOrderId || !isOnline) {
-      toast('error', 'UPI QR generation requires an active backend connection');
-      return;
+    if (!activeOrderId || !isOnline) throw new Error('Connect to the server to request a UPI QR.');
+    const epoch = billEpoch.current;
+    let serverId = collabOrderId || (await localDb.orders.get(activeOrderId))?.serverOrderId;
+    if (!serverId) {
+      await syncEngine.syncNow({waitIfRunning:true});
+      serverId = (await localDb.orders.get(activeOrderId))?.serverOrderId;
     }
-    try {
-      let order = await localDb.orders.get(activeOrderId);
-      if (!order) throw new Error('The local order could not be found. Reopen the bill and try again.');
-      if (!order.serverOrderId) {
-        await syncEngine.syncNow();
-        order = await localDb.orders.get(activeOrderId);
-      }
-      if (!order?.serverOrderId || order.syncStatus !== 'synced') throw new Error('The bill has not synced to the server. Check Sync status and retry.');
-      const serverOrder = await apiFetch<{ id: string; totalPaise: number; paidPaise: number; status: string }>(
-        `/api/v1/orders/${encodeURIComponent(order.serverOrderId)}/status`,
-      );
-      if (!serverOrder || serverOrder.totalPaise !== breakdown.grandTotalPaise || serverOrder.paidPaise !== 0 || ['settled', 'void'].includes(serverOrder.status)) throw new Error('The server bill does not match this bill. Reconcile the order before requesting payment.');
-      const qr = await apiFetch<{ upiQrPayload: string }>('/api/v1/payments/upi-qr', {
-        method: 'POST',
-        body: JSON.stringify({ orderId: order.serverOrderId, amountPaise: breakdown.grandTotalPaise }),
-      });
-      setUpiQrPayload(qr.upiQrPayload);
-    } catch (e) {
-      toast('error', e instanceof Error ? e.message : 'Unable to generate UPI QR');
-    }
+    if (!serverId || epoch !== billEpoch.current) throw new Error('Check Sync and review the bill before requesting payment.');
+    const qr = await apiFetch<PosQr>('/api/v1/payments/upi-qr', {
+      method:'POST', body:JSON.stringify({originKey:registerKey(),orderId:serverId,amountPaise:breakdown.grandTotalPaise,expectedVersion:reviewedVersion.current,...currentGuest()}),
+    });
+    if (epoch === billEpoch.current) setUpiQrPayload(qr);
   };
 
   const handleSettleSplits = async (
@@ -1724,6 +1766,13 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
     const effectivePhone = (options?.customerPhone || customerPhone || '').trim();
     const effectiveName = (options?.customerName || customerName || '').trim();
 
+    const customer = currentGuest(effectiveName, effectivePhone);
+    const details = {
+      ...customer,
+      ...(canGiveDiscount && adjustmentsEdited.current && expectedVersion !== undefined && {
+        adjustments: { discountPaise: breakdown.orderDiscountPaise, serviceChargeRate },
+      }),
+    };
     const existingLocalOrder = activeOrderId
       ? await localDb.orders.get(activeOrderId).catch(() => undefined)
       : undefined;
@@ -1750,7 +1799,9 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
     // A shared bill must be won on the server before printing or applying local side effects.
     const sharedBill = collabOrderId || (orderType === 'dine_in' && existingLocalOrder?.serverOrderId);
     let serverPaymentIds: string[] | undefined;
-    if (sharedBill && collectedSplits.length && mode !== 'partial' && collectedSplits.length === splits.length) {
+    if (options?.capturedQrId && options.capturedQrId === upiQrPayload?.id) {
+      serverPaymentIds = [options.capturedQrId];
+    } else if (sharedBill && collectedSplits.length && mode !== 'partial' && collectedSplits.length === splits.length) {
       if (settlement.current) throw new Error('Payment confirmation is pending.');
       const controller = new AbortController();
       settlement.current = controller;
@@ -1768,10 +1819,10 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
         if (mode === 'waive') {
           if (entries.length !== 1 || entries[0].method !== 'cash') throw new Error('Use one cash payment to waive a shortfall.');
           const cash = entries[0];
-          const result = await submit<{ payment: { id: string } }>('/api/v1/payments/collect-cash-due?view=sync', { orderId: sharedBill, expectedVersion, expectedDuePaise: breakdown.grandTotalPaise, ...cash, tenderedPaise: cash.tenderedPaise ?? cash.amountPaise, waiveShortfall: true });
+          const result = await submit<{ payment: { id: string } }>('/api/v1/payments/collect-cash-due?view=sync', { orderId: sharedBill, expectedVersion, ...details, expectedDuePaise: breakdown.grandTotalPaise, ...cash, tenderedPaise: cash.tenderedPaise ?? cash.amountPaise, waiveShortfall: true });
           serverPaymentIds = [result.payment.id];
         } else {
-          const result = await submit<{ payments: { id: string }[] }>('/api/v1/payments/settle?view=sync', { orderId: sharedBill, expectedVersion, splits: entries });
+          const result = await submit<{ payments: { id: string }[] }>('/api/v1/payments/settle?view=sync', { orderId: sharedBill, expectedVersion, ...details, splits: entries });
           serverPaymentIds = result.payments.map(p => p.id);
         }
       } catch (error) {
@@ -1835,6 +1886,7 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
     const savedPayments =
       collectedSplits.length > 0
         ? await recordLocalPayments({
+            customer,
             orderId: ord.id,
             splits: collectedSplits,
             serverPaymentIds,
@@ -2029,6 +2081,7 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
     setTicketOpen(false);
     billEpoch.current++;
     setCart([]);
+    resetBillDetails();
     setCollabOrderId(null);
     collabOrderIdRef.current = null;
     setCollabVersion(1);
@@ -2039,19 +2092,6 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
     setSelectedTableId('');
     setOrderType(profile.first);
     setCenterView(profile.first === 'dine_in' && tables.length ? 'floor' : 'menu');
-    setDeliveryAddress('');
-    setDeliveryChargeRupees('0');
-    setCustomerName('');
-    setCustomerPhone('');
-    setDiscountType('percent');
-    setDiscountInput(0);
-    setServiceChargeRate(0);
-    setUseIgst(false);
-    setCouponCode('');
-    setAppliedCouponId(null);
-    setAppliedCouponDiscountPaise(0);
-    setPointsToRedeem(0);
-    setSelectedCustomer(null);
     // A counter sale may still have a temporary number when payment finishes.
     // Sync alongside printer discovery, with a bounded wait for slow connections.
     const pendingNumber = isOnline && !existingLocalOrder?.serverOrderNumber;
@@ -2146,7 +2186,7 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
                   return;
                 }
                 if (id !== orderType && (activeOrderId || collabOrderId)) {
-                  void handleHoldOrder(undefined, id);
+                  void switchBill(async () => { await parkBill(undefined, id, true); });
                   return;
                 }
                 const blocked = cart.find(line => !offeredFor(line.item, id));
@@ -2193,10 +2233,10 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
             {heldOrders.length > 0 && (
               <button
                 type="button"
-                onClick={() => setHeldDrawerOpen((v) => !v)}
+                aria-expanded={heldDrawerOpen} onClick={() => setHeldDrawerOpen((v) => !v)}
                 className="inline-flex items-center gap-1.5 rounded-full bg-[#FEF1E6] px-3 py-1.5 text-xs font-medium text-[#8C3B00]"
               >
-                <PlayCircle className="h-3.5 w-3.5" /> Held ({heldOrders.length})
+                <PlayCircle className="h-3.5 w-3.5" /> {manualCount ? `Held (${manualCount})` : 'Saved drafts'}
               </button>
             )}
             {pendingSyncCount > 0 && (
@@ -2223,7 +2263,7 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
         </div>
         {heldDrawerOpen && heldOrders.length > 0 && (
           <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-3">
-            <div className="mb-2 text-xs font-semibold text-amber-900">Held Orders — Click to Resume</div>
+            <div className="mb-2 text-xs font-semibold text-amber-900">Saved bills · Select to resume</div>
             <div className="flex flex-wrap gap-2">
               {heldOrders.map((h) => (
                 <button
@@ -2232,7 +2272,7 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
                   onClick={() => resumeHeldOrder(h)}
                   className="rounded-xl border border-amber-300 bg-white px-3 py-1.5 text-xs font-medium text-[#1B172B] hover:bg-amber-100"
                 >
-                  {h.label} · {h.savedAt}
+                  {manualHold(h) ? 'Held' : h.holdSource === 'switch' ? 'Auto-saved' : 'Previous draft'} · {h.label} · {h.savedAt}
                 </button>
               ))}
             </div>
@@ -2403,8 +2443,8 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
           serviceChargeRate={serviceChargeRate}
           useIgst={useIgst}
           onChangeDiscountType={setDiscountType}
-          onChangeDiscountInput={setDiscountInput}
-          onChangeServiceChargeRate={setServiceChargeRate}
+          onChangeDiscountInput={(v) => { adjustmentsEdited.current = true; setDiscountInput(v); }}
+          onChangeServiceChargeRate={(v) => { adjustmentsEdited.current = true; setServiceChargeRate(v); }}
           onToggleIgst={setUseIgst}
           breakdown={breakdown}
           onHoldOrder={() => { void handleHoldOrder(); }}
@@ -2482,6 +2522,7 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
         onCancel={() => setConfirmClearOpen(false)}
         onConfirm={() => {
           setCart([]);
+          resetBillDetails();
           setActiveOrderId(null);
           setActiveOrderNumber('NEW-BILL');
           setConfirmClearOpen(false);
@@ -2635,6 +2676,7 @@ export function PosBillingPage({ isOnline, businessType }: { isOnline: boolean; 
                       });
                       billEpoch.current++;
                       setCart([]);
+                      resetBillDetails();
                       setCollabOrderId(null);
                       collabOrderIdRef.current = null;
                       setCollabActivities([]);

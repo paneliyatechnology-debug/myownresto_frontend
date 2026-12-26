@@ -177,7 +177,7 @@ export function KdsPage() {
   const dispatch = biz.type === 'cloud_kitchen';
   const batch = ['bakery', 'food_truck', 'qsr', 'cafe'].includes(biz.type);
   useEffect(() => setChannel('all'), [biz.type, selectedDate]);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => new URLSearchParams(window.location.search).get('order') ?? '');
   const [compact, setCompact] = useState(() => localStorage.getItem('kds:compact') === 'yes');
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const needle = search.trim().toLowerCase();

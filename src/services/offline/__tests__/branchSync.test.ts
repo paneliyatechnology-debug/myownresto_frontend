@@ -18,9 +18,10 @@ describe('outlet and stock synchronization', () => {
     const request = vi.fn().mockResolvedValue(new Response(JSON.stringify({ payment: { id: 'pay-1' } })));
     vi.stubGlobal('fetch', request);
     const adapter = new HttpSyncAdapter();
-    const payload = { outletId, serverOrderId: 'bill', method: 'cash', amountPaise: 1500 };
+    const payload = { outletId, serverOrderId: 'bill', method: 'cash', amountPaise: 1500, customerName: ' Guest ', customerPhone: '+91 98765 43210' };
     expect(await adapter.syncPayment('create', payload, 'cash-1')).toEqual({ ok: true, serverId: 'pay-1' });
     expect(request.mock.calls[0][0]).toContain('/payments/capture?view=sync');
+    expect(JSON.parse(request.mock.calls[0][1].body)).toMatchObject({customerName:'Guest', customerPhone:'+919876543210'});
   });
 
   it('posts stock deltas only once and preserves local item settings on the next read', async () => {

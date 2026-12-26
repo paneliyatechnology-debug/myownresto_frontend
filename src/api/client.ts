@@ -10,6 +10,15 @@ export const API_BASE_URL = import.meta.env.DEV && /^http:\/\/(localhost|127\.0\
   ? ''
   : configuredApi;
 
+let lastApiSuccess = 0;
+export function recentlyReachedApi() {
+  const age = Date.now() - lastApiSuccess;
+  return lastApiSuccess > 0 && age >= 0 && age < 10000;
+}
+if (typeof window !== 'undefined' && window.addEventListener) {
+  window.addEventListener('offline', () => { lastApiSuccess = 0; });
+}
+
 export function backendUrl(path: string): string {
   if (!path.startsWith('/') || path.startsWith('//')) {
     throw new Error('Backend paths must start with a single /');
@@ -300,7 +309,7 @@ async function requestJson<T>(
   };
   const proactive = !!token && !!getRefreshToken() && expiresSoon(token);
   if (proactive) await renew();
-  let res = await fetch(url, { ...options, headers });
+  let res = await fetch(url, { ...options, headers }).catch(error => { lastApiSuccess = 0; throw error; });
   if (res.status === 401 && token && !proactive) {
     await renew();
     res = await fetch(url, { ...options, headers });
@@ -314,6 +323,7 @@ async function requestJson<T>(
     const msg = Array.isArray(err.message) ? err.message.join(', ') : err.message;
     throw new Error(msg || `Request failed (${res.status})`);
   }
+  lastApiSuccess = Date.now();
   if (res.status === 204 || res.status === 205 || options.method?.toUpperCase() === 'HEAD') return undefined as T;
   return res.json() as Promise<T>;
 }

@@ -6,13 +6,13 @@ import { AndroidLogo, AppleLogo, Copy, DownloadSimple, LinuxLogo, WindowsLogo, t
 import { QRCodeSVG } from 'qrcode.react';
 import { installHere, installState } from '../services/installPrompt';
 
-const androidVersion = '2.10.4';
+const androidVersion = '2.17.0';
 const packages: [string,Icon,string,string][] = [
   ['Windows',WindowsLogo,'64-bit · Setup EXE','MyOwnResto-Setup.exe'],
   ['Linux',LinuxLogo,'Ubuntu / Debian · 64-bit','myownresto-amd64.deb'],
   ['macOS',AppleLogo,'Apple silicon · ZIP with .app','MyOwnResto-mac-apple.zip'],
   ['macOS',AppleLogo,'Intel · ZIP with .app','MyOwnResto-mac-intel.zip'],
-  ['Android',AndroidLogo,`MyOwnResto ${androidVersion} · Android 7+ · Signed Flutter APK. Sync all pending bills before updating.`,'MyOwnResto-Flutter.apk'],
+  ['Android',AndroidLogo,`MyOwnResto ${androidVersion} · Android 7+ · Signed Flutter APK (AI Copilot, Order Draft & KOT, 30-day chat history). Sync all pending bills before updating.`,'MyOwnResto-Flutter.apk'],
 ];
 
 export function AppDownloads() {

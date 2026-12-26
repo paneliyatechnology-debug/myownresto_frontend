@@ -26,7 +26,7 @@ export function AuthLayout({ signup = false, children }: { signup?: boolean; chi
         <section aria-labelledby="auth-title">
           <div className="auth-kicker">{signup ? 'Business setup' : 'Team sign in'}</div>
           <h1 id="auth-title">{signup ? <>Create <em>account</em></> : <>Welcome <em>back.</em></>}</h1>
-          <p>{signup ? 'Set up your business and owner login.' : 'Enter your phone number and staff PIN.'}</p>
+          <p>{signup ? 'Set up your business and owner login.' : 'Use your registered email or mobile and staff PIN. +91 is optional.'}</p>
           {children}
         </section>
       </main>

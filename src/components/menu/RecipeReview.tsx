@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { apiFetch } from '../../api/client';
+import { apiAction, apiFetch } from '../../api/client';
 import type { MenuItem } from '../../types/pos';
 
 interface Suggestion {
@@ -33,7 +33,7 @@ export function RecipeReview({dish, close}: {dish: MenuItem; close: () => void})
     setBusy(true);
     const items = Object.entries(amounts).map(([ingredientId, value]) => ({ingredientId, quantity: Number(value)}));
     try {
-      await apiFetch('/api/v1/recipes', {method: 'POST', body: JSON.stringify({itemId: dish.id, items})});
+      await apiAction('/api/v1/recipes', {method: 'POST', body: JSON.stringify({itemId: dish.id, items})});
       close();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save recipe');

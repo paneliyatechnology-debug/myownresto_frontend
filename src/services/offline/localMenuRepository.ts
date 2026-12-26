@@ -12,6 +12,7 @@ import type {
 const DEFAULT_STALE_THRESHOLD_MS = 60 * 60 * 1000; // 1 hour
 
 export interface CachedMenuSnapshot {
+  imageRevision?: string;
   categories: Category[];
   items: MenuItem[];
   version: number;
@@ -33,6 +34,7 @@ export async function saveMenuCache(
   items: MenuItem[],
   version = 1,
   db: PosLocalDatabase = localDb,
+  imageRevision?: string,
 ): Promise<void> {
   await db.isReady();
   const now = new Date().toISOString();
@@ -76,7 +78,7 @@ export async function saveMenuCache(
     await db.settings.put({
       id: `menu_cache_meta:${outletId}`,
       key: `menu_cache_meta:${outletId}`,
-      value: { version, lastUpdatedAt: now },
+      value: { version, lastUpdatedAt: now, imageRevision, itemCount: items.length },
       updatedAt: now,
     });
   });
@@ -118,12 +120,13 @@ export async function loadMenuCache(
     addons: m.modifiers,
   }));
 
-  const metaVal = (meta?.value as { version?: number; lastUpdatedAt?: string } | undefined) || {};
+  const metaVal = (meta?.value as { imageRevision?: string; itemCount?: number; version?: number; lastUpdatedAt?: string } | undefined) || {};
   const lastUpdatedAt = metaVal.lastUpdatedAt ?? finalItems[0]?.updatedAt ?? null;
   const isStale =
     !lastUpdatedAt || Date.now() - new Date(lastUpdatedAt).getTime() > staleThresholdMs;
 
   return {
+    imageRevision: rawItems.length && rawItems.length === metaVal.itemCount ? metaVal.imageRevision : undefined,
     categories: finalCats.sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)),
     items,
     version: metaVal.version ?? finalItems[0]?.version ?? 0,

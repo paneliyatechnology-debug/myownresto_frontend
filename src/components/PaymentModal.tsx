@@ -1,3 +1,5 @@
+import { registerKey } from './CustomerDisplay';
+import { QRCodeSVG } from 'qrcode.react';
 import {
   Money as Banknote,
   CheckCircle as CheckCircle2,
@@ -8,7 +10,7 @@ import {
   Wallet,
   X,
 } from '@phosphor-icons/react';
-import { QRCodeSVG } from 'qrcode.react';
+import { apiFetch } from '../api/client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { formatRupees } from '../api/client';
 import { searchCustomers } from '../modules/crm/repositories/crmRepository';
@@ -18,16 +20,19 @@ import { PaymentMethod, PaymentSplitEntry } from '../types/pos';
 export interface PaymentSettleOptions {
   mode: 'full' | 'partial' | 'waive';
   waivedPaise: number;
+  capturedQrId?: string;
   changeAction?: 'returned' | 'pending' | 'wallet';
   customerPhone?: string;
   customerName?: string;
 }
 
+export type PosQr = {id:string;onDisplay?:boolean;canFinish?:boolean;imageUrl?:string;expiresAt?:number;upiUri?:string;payee?:string;vpa?:string};
+
 interface PaymentModalProps {
   open: boolean;
   orderNumber: string;
   breakdown: BillingBreakdown;
-  upiQrPayload: string | null;
+  upiQrPayload: PosQr | null;
   customerWalletPaise?: number;
   hasCustomer?: boolean;
   initialCustomerName?: string;
@@ -188,6 +193,38 @@ export function PaymentModal({
     hasValidDuePhone,
   ]);
 
+  const [qrBusy,setQrBusy] = useState(false);
+  const [qrStatus,setQrStatus] = useState('');
+  const settleRef = useRef(onSettle);
+  settleRef.current = onSettle;
+  useEffect(() => {
+    setQrStatus('');
+    if (!open || !upiQrPayload) return;
+    let cancelled = false;
+    let timer: number;
+    const check = async () => {
+      try {
+        const {status} = await apiFetch<{status:string}>('/api/v1/payments/upi-qr/'+upiQrPayload.id);
+        if (cancelled) return;
+        if (status === 'captured') {
+          setQrStatus('Payment received. Updating bill…');
+          await settleRef.current([{id:upiQrPayload.id,method:'upi',amountPaise:breakdown.grandTotalPaise,verified:true}],
+            {mode:'full',waivedPaise:0,capturedQrId:upiQrPayload.id}).catch(() => setQrStatus('Paid. Check order history. Do not collect again.'));
+          return;
+        }
+        if (status === 'failed') {setQrStatus(upiQrPayload.upiUri?'Request rejected. Check bank credit before retrying.':'QR expired without payment. Close and reopen the bill.');return;}
+        if (status === 'review') {setQrStatus(upiQrPayload.upiUri ? 'Bill changed. Ask the owner to review Settings → Payments. Do not collect again.' : 'Check Razorpay and the bill with a manager. Do not collect again.');return;}
+        setQrStatus(upiQrPayload.expiresAt && Date.now() >= upiQrPayload.expiresAt ? 'QR expired. Checking final payment status…' : '');
+      } catch {
+        if (cancelled) return;
+        setQrStatus('Reconnecting. Do not collect again.');
+      }
+      timer=window.setTimeout(check,5000);
+    };
+    timer=window.setTimeout(check,4500);
+    return ()=>{cancelled=true;window.clearTimeout(timer);};
+  },[open,upiQrPayload,breakdown.grandTotalPaise]);
+
   if (!open) return null;
 
   const updateSplit = (id: string, patch: Partial<PaymentSplitEntry>) => {
@@ -255,12 +292,28 @@ export function PaymentModal({
             <h3 className="text-[17px] font-semibold text-[#202124]">Settle Bill · {orderNumber}</h3>
             <p className="text-[13px] text-[#686B78]">Single or split payment across Cash, UPI, Card &amp; Wallet</p>
           </div>
-          <button aria-label="Close payment" disabled={submitting} onClick={onClose} className="rounded-lg p-1 text-[#9295A1] hover:bg-[#F1F2F6]">
+          <button aria-label="Close payment" disabled={submitting || qrBusy} onClick={onClose} className="rounded-lg p-1 text-[#9295A1] hover:bg-[#F1F2F6]">
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <fieldset disabled={submitting} className="payment-layout min-w-0">
+        {splits.length===1 && splits[0].method==='upi' && !upiQrPayload &&
+          <p className="my-3 rounded-lg bg-emerald-50 p-3 text-sm">QRs appear automatically on screens signed in as QR Display at this outlet.</p>}
+        {upiQrPayload?.canFinish && !qrStatus && <div className="my-3 rounded-xl bg-emerald-50 p-3">
+          <p className="mb-2 text-sm">Check the credit in your bank before marking this bill paid.</p>
+          <button type="button" disabled={qrBusy} className="app-primary w-full" onClick={async()=>{
+            if (!window.confirm('Bank credit received for '+orderNumber+' · '+formatRupees(breakdown.grandTotalPaise)+'? This will settle the bill.')) return;
+            setQrBusy(true);
+            setSettlementError(null);
+            try {
+              await apiFetch('/api/v1/payments/upi-qr/'+upiQrPayload.id+'/done',{method:'POST',body:JSON.stringify({key:registerKey()})});
+              setQrStatus('Credit confirmed. Updating bill…');
+            } catch(e) {
+              setSettlementError(e instanceof Error?e.message:'Check payment status before retrying.');
+            } finally {setQrBusy(false);}
+          }}>Done · {formatRupees(breakdown.grandTotalPaise)}</button>
+        </div>}
+        <fieldset disabled={submitting || qrBusy || !!upiQrPayload} className="payment-layout min-w-0">
           {/* Left: Bill Summary */}
           <div className="payment-summary space-y-2">
             <div className="font-bold uppercase tracking-wider text-slate-500">Bill Summary</div>
@@ -479,31 +532,24 @@ export function PaymentModal({
 
                     {s.method === 'upi' && (
                       <div className="space-y-2 rounded-lg bg-slate-50 p-2.5">
-                        <div className="flex items-center justify-between">
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700">
-                            <QrCode className="h-3.5 w-3.5 text-[#6D5DF6]" />
-                            {s.verified ? 'UPI Payment Confirmed' : 'Awaiting UPI Confirmation'}
-                          </span>
-                          {(!upiQrPayload || splits.length !== 1 || s.amountPaise !== breakdown.grandTotalPaise) && (
-                            <div className="flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={onRequestUpiQr}
-                                disabled={splits.length !== 1 || s.amountPaise !== breakdown.grandTotalPaise}
-                                className="rounded-md bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-white"
-                              >
-                                Generate QR
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                        {upiQrPayload && splits.length === 1 && s.amountPaise === breakdown.grandTotalPaise && (
-                          <div className="flex items-center gap-3">
-                            <div className="rounded-lg border border-slate-200 bg-white p-1.5">
-                              <QRCodeSVG value={upiQrPayload} size={88} />
-                            </div>
-                            <span className="text-xs text-slate-600">Payment must be confirmed by the payment provider.</span>
+                        {upiQrPayload ? (
+                          <div className="text-center text-xs font-semibold">
+                            {!qrStatus && !upiQrPayload.onDisplay && upiQrPayload.upiUri && <div className="mb-2 break-all">
+                              <QRCodeSVG className="mx-auto mb-2 max-w-full" value={upiQrPayload.upiUri} size={208} marginSize={4}/>
+                              {upiQrPayload.payee} · {upiQrPayload.vpa}
+                            </div>}
+                            {!qrStatus && !upiQrPayload.onDisplay && upiQrPayload.imageUrl && <img alt="Scan to pay with UPI" className="mx-auto mb-2 w-52 max-w-full" referrerPolicy="no-referrer" src={upiQrPayload.imageUrl} />}
+                            {!qrStatus && upiQrPayload.onDisplay && <p className="mb-2">Sent to customer display · {orderNumber}</p>}
+                            <p role="status">{qrStatus || (upiQrPayload.canFinish?'Awaiting bank credit':upiQrPayload.upiUri?'Awaiting owner approval in Settings → Payments':'Waiting for Razorpay confirmation')}</p>
+                            <p className="mt-1 text-slate-600">Closing this window does not cancel the QR.</p>
                           </div>
+                        ) : splits.length !== 1 || s.amountPaise !== breakdown.grandTotalPaise ? (
+                          <p className="text-xs">UPI QR requires one payment for the full bill.</p>
+                        ) : (
+                          <button type="button" className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-900 p-3 text-sm font-semibold text-white"
+                            onClick={async()=>{setQrBusy(true);setSettlementError(null);try{await onRequestUpiQr();}catch(e){setSettlementError(e instanceof Error?e.message:'QR unavailable');}finally{setQrBusy(false);}}}>
+                            <QrCode size={18}/>{qrBusy?'Creating QR…':'Generate QR · '+formatRupees(s.amountPaise)}
+                          </button>
                         )}
                       </div>
                     )}
@@ -621,7 +667,7 @@ export function PaymentModal({
               </div>
             )}
 
-            {validation.error && (
+            {validation.error && !splits.some(s=>s.method==='upi' && !s.verified) && (
               <div className="rounded-lg bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700">
                 {validation.error}
               </div>

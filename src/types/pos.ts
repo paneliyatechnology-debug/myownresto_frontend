@@ -97,6 +97,8 @@ export interface CartLine {
 }
 
 export interface HeldOrder {
+  heldBy?: string;
+  holdSource?: "manual" | "switch";
   outletId?: string;
   liveOrderId?: string | null;
   serviceChargeRate?: number;

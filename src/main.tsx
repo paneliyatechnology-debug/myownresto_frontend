@@ -1,3 +1,4 @@
+import { CustomerDisplay } from './components/CustomerDisplay';
 import './services/installPrompt';
 import './utils/uuidFallback';
 import React from 'react';
@@ -28,6 +29,6 @@ if (import.meta.hot) import.meta.hot.dispose(releaseViewport);
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <App />
+    {location.pathname === '/pay-display' ? <CustomerDisplay /> : <App />}
   </React.StrictMode>,
 );

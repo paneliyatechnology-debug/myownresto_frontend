@@ -1,3 +1,4 @@
+import { fetchCatalog } from '../api/menu';
 import { RecipeReview } from '../components/menu/RecipeReview';
 import { canAccessRoute } from '../routes/appRouter';
 import { saveMenuCache } from '../services/offline/localMenuRepository';
@@ -43,7 +44,7 @@ interface MenuItem {
   dietaryType: 'veg' | 'non_veg' | 'egg';
   basePricePaise: number;
   discountedPricePaise?: number | null;
-  gstRate: number;
+  gstRate: import('../types/pos').GstRate;
   gstMode: 'inclusive' | 'exclusive';
   hsnCode?: string | null;
   barcode?: string | null;
@@ -157,10 +158,7 @@ export function MenuAdminPage() {
     setLoading(true);
     try {
       setLoadError(null);
-      const [cats, menuItems] = await Promise.all([
-        apiFetch<Category[]>('/api/v1/menu/categories'),
-        apiFetch<MenuItem[]>('/api/v1/menu/items'),
-      ]);
+      const { categories: cats, items: menuItems } = await fetchCatalog<MenuItem>('admin');
       setCategories(cats);
       setItems(menuItems);
       const outlet = activeOutletId();

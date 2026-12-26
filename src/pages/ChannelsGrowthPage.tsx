@@ -1,3 +1,5 @@
+import { RestoAssistant } from '../components/RestoAssistant';
+import { activeOutletId } from '../api/client';
 import { initialPanel } from '../routes/panel';
 import {pollVisible} from '../api/poll';
 import {canUseFeature} from '../routes/appRouter';
@@ -21,7 +23,12 @@ export function ChannelsGrowthPage({billingOnly=false,features,embedded=false}:{
 
   const [percentage, setPercentage] = useState(10);
   const [saving, setSaving] = useState(false);
-  const [view, setView] = useState<'plan' | 'channels' | 'guests'>(() => !billingOnly && (channels||offers) && initialPanel('plan',['channels'])==='channels' ? 'channels' : owner||has('ai')||billingOnly?'plan':'channels');
+  const [view,setView] = useState<'ai'|'plan'|'channels'|'guests'>(() => {
+    const panel=initialPanel('plan',['channels','ai'] as const);
+    if(has('ai') && (panel==='ai'||(!owner && panel==='plan')))return 'ai';
+    if((channels||offers) && panel==='channels')return 'channels';
+    return owner||billingOnly?'plan':'channels';
+  });
   const [aggOrders, setAggOrders] = useState<any[]>([]);
   const [coupons, setCoupons] = useState<any[]>([]);
   const [sub, setSub] = useState<any>(null);
@@ -35,8 +42,6 @@ export function ChannelsGrowthPage({billingOnly=false,features,embedded=false}:{
   const activePaid = sub && sub.planCode !== 'free' && !sub.paymentRequired && sub.status === 'active';
   const renewalPrice = plans.find(p=>p.planCode===sub?.planCode)?.prices[billingCycle];
   const [checkoutBusy, setCheckoutBusy] = useState(false);
-  const [aiQuestion, setAiQuestion] = useState('How are sales today?');
-  const [aiAnswer, setAiAnswer] = useState<string | null>(null);
   const [couponCode, setCouponCode] = useState('WELCOME10');
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -154,19 +159,6 @@ export function ChannelsGrowthPage({billingOnly=false,features,embedded=false}:{
     } finally { setSaving(false); }
   };
 
-  const askAi = async () => {
-    try {
-      setErr(null);
-      const res = await apiFetch<{ answer: string }>('/api/v1/ai/assistant', {
-        method: 'POST',
-        body: JSON.stringify({ question: aiQuestion }),
-      });
-      setAiAnswer(res.answer);
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : 'AI assistant request failed');
-    }
-  };
-
   // Keep an open billing screen in sync at the paid boundary and after bank authorisation.
   useEffect(() => {
     if (view !== 'plan' || !sub || checkoutBusy) return;
@@ -271,33 +263,14 @@ export function ChannelsGrowthPage({billingOnly=false,features,embedded=false}:{
 
       <div className={billingOnly?"":"section-layout"}>
         {!billingOnly && <SectionNav label="Growth sections" current={view} onSelect={setView} items={[
-          ...(owner||has('ai')?[{ id: 'plan' as const, label: has('ai')?'Assistant & plan':'Plan & billing' }]:[]),
+          ...(has('ai')?[{id:'ai' as const,label:'MyOwnResto AI',icon:MessageSquareText}]:[]),
+          ...(owner?[{ id:'plan' as const,label:'Plan & billing' }]:[]),
           ...(channels||offers?[{id:'channels' as const,label:channels&&offers?'Channels & offers':channels?'Channels':'Offers'}]:[]),
           ...(guests && biz.tables ? [{ id: 'guests' as const, label: 'Waitlist & bookings' }] : []),
         ] as const} />}
         <div className="section-content">
-      <div className={view === 'plan' ? !has('ai')?'':'growth-panels' : 'hidden'}>
-        {has('ai') && <section className="space-y-3 rounded-lg border border-zinc-200 bg-white p-5">
-          <h3 className="flex items-center gap-2 text-sm font-medium text-zinc-900">
-            <MessageSquareText className="h-4 w-4 text-zinc-600" /> Owner Operations Assistant
-          </h3>
-          <div className="flex gap-2">
-            <input
-              value={aiQuestion}
-              onChange={(e) => setAiQuestion(e.target.value)}
-              className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-orange-500"
-            />
-            <button onClick={askAi} className="rounded-xl bg-orange-600 px-4 py-2 text-xs font-bold text-white hover:bg-orange-700">
-              Ask AI
-            </button>
-          </div>
-          {aiAnswer && (
-            <div className="rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-700 ring-1 ring-slate-200">
-              {aiAnswer}
-            </div>
-          )}
-        </section>}
-
+      {view==='ai' && has('ai') && <RestoAssistant key={activeOutletId()+':'+user?.id} identity={user?.id} has={has} editMenu={has('menu') && !!user?.permissions.includes('edit_menu')} canCreateOrder={has('pos') && !!user?.permissions.includes('create_order')}/>}
+      <div className={view === 'plan' ? '' : 'hidden'}>
         <section className="space-y-3 rounded-lg border border-zinc-200 bg-white p-5">
           <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900">
             <Crown className="h-4 w-4 text-orange-600" /> Billing plans

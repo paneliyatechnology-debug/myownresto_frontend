@@ -13,8 +13,8 @@ const menu = 'menu/items?view=report';
 const byReport: Record<string, string[]> = {
   'sales-register': [order + '&customers=1'],
   'sales-summary': [order],
-  'item-sales-report': [withLines, menu, 'menu/categories'],
-  'category-sales-report': [withLines, menu, 'menu/categories'],
+  'item-sales-report': [withLines, menu + '&include=categories'],
+  'category-sales-report': [withLines, menu + '&include=categories'],
   'hourly-sales-report': [order],
   'bill-wise-profit': [withLines],
   'payment-mode-report': ['payments/settlement'],
@@ -69,6 +69,9 @@ describe('report response dependencies', () => {
         id: 'order-1', status: 'settled', createdAt: '2026-01-10T12:00:00Z', totalPaise: 10000,
         items: [{ itemId: 'tea', itemName: 'Tea', quantity: 2, totalPaise: 10000 }],
       }];
+      if (path.endsWith(menu + '&include=categories')) return {
+        items: [{id: 'tea', categoryId: 'hot'}], categories: [{id: 'hot', name: 'Hot drinks'}],
+      };
       if (path.endsWith(menu)) return [{ id: 'tea', categoryId: 'hot' }];
       if (path.endsWith('/menu/categories')) return [{ id: 'hot', name: 'Hot drinks' }];
       if (path.includes('/payments/settlement?')) return { byMethod: { cash: 1500 }, countByMethod: { cash: 2 } };

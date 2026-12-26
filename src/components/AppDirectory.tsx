@@ -22,7 +22,7 @@ const groups: Record<string, Tool[]> = {
     ['accounting','Trial balance','trial_balance'],['accounting','Financial statements','reports'],
     ['multi_outlet','Consolidated sales'],
   ],
-  Growth: [['crm','CRM overview'],['crm','Customers','customers'],['crm','Loyalty','loyalty'],['crm','Campaigns','campaigns','adstudio'],['growth','Coupons','channels','adstudio'],['growth','AI assistant','plan','ai']],
+  Growth: [['crm','CRM overview'],['crm','Customers','customers'],['crm','Loyalty','loyalty'],['crm','Campaigns','campaigns','adstudio'],['growth','Coupons','channels','adstudio'],['growth','MyOwnResto AI','ai','ai']],
   Workspace: [
     ['staff','Staff'],['staff','Tasks','tasks'],['roles','Roles'],['settings','Activity','audit','view_audit_logs'],
     ['multi_outlet','Hierarchy','hierarchy'],['multi_outlet','Outlets','outlets'],['multi_outlet','Terminals','terminals'],['settings','Printers','printers','manage_devices'],

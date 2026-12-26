@@ -28,3 +28,24 @@ export function obsoleteHolds(held: HeldOrder[], tables: TableInfo[], outletId: 
     return table?.status === 'free' && table.activeOrderId === null;
   });
 }
+
+// Older records do not distinguish a table switch from an explicit Hold.
+// Keep them recoverable without attributing them to the signed-in operator.
+export function registerBills(
+  saved: HeldOrder[], outletId: string, userId: string | undefined,
+  local: ReadonlyMap<string, {outletId: string; orderStatus: string}>,
+  recoverLegacy = false,
+) {
+  return saved.filter(h => {
+    if (!h.heldBy && !recoverLegacy) return false;
+    const order = h.activeOrderId ? local.get(h.activeOrderId) : undefined;
+    if ((h.outletId ?? order?.outletId) !== outletId || (h.heldBy && h.heldBy !== userId)) return false;
+    if (order && (order.outletId !== outletId || ['settled', 'void'].includes(order.orderStatus))) return false;
+    if (h.activeOrderId && !order && !h.liveOrderId) return false;
+    return h.cart?.some(line => line.quantity > 0);
+  });
+}
+
+export function manualHold(h: HeldOrder) {
+  return h.holdSource === 'manual' && Boolean(h.heldBy);
+}

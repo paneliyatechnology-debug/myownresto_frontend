@@ -202,7 +202,7 @@ export function PosTicketRegister({
           {orderType !== 'delivery' && (
             <button type="button" onClick={() => setShowCustomer((value) => !value)}
               aria-expanded={showCustomer} title="Customer">
-              <Users size={17} /> Customer
+              <Users size={17} /> {selectedCustomer || customerName || customerPhone ? 'Customer ✓' : 'Customer'}
             </button>
           )}
           {cart.length > 0 && !isCollaborative && (
@@ -251,7 +251,7 @@ export function PosTicketRegister({
             <label className="block">
               <span className="mb-0.5 block text-[10px] font-semibold text-[#6F6A82]">{onSendKot ? 'Guest Name' : 'Customer name'}</span>
               <input
-                value={customerName}
+                autoComplete="name" maxLength={100} value={customerName}
                 onChange={(e) => onChangeCustomerName(e.target.value)}
                 placeholder={onSendKot ? 'Walk-in guest' : 'Walk-in customer'}
                 className="w-full rounded-xl border border-[#E9E4F5] bg-[#FAF8FF] px-2.5 py-1.5 text-xs text-[#1B172B] placeholder:text-[#8C85A3] focus:border-violet-400 focus:bg-white"
@@ -260,9 +260,10 @@ export function PosTicketRegister({
             <label className="block">
               <span className="mb-0.5 block text-[10px] font-semibold text-[#6F6A82]">{onSendKot ? 'Guest Phone' : 'Customer phone'}</span>
               <input
-                value={customerPhone}
-                onChange={(e) => onChangeCustomerPhone(e.target.value)}
-                placeholder="10-digit mobile"
+                type="tel" autoComplete="tel" inputMode="tel" value={customerPhone}
+                aria-invalid={!!customerPhone && !/^(?:\+91)?\d{10}$/.test(customerPhone)}
+                onChange={(e) => onChangeCustomerPhone(e.target.value.replace(/[\s()-]/g, '').slice(0, e.target.value.startsWith('+91') ? 13 : 10))}
+                placeholder="10-digit mobile" pattern="([+]91)?[0-9]{10}"
                 className="num w-full rounded-xl border border-[#E9E4F5] bg-[#FAF8FF] px-2.5 py-1.5 text-xs text-[#1B172B] placeholder:text-[#8C85A3] focus:border-violet-400 focus:bg-white"
               />
             </label>
@@ -281,6 +282,9 @@ export function PosTicketRegister({
               value={deliveryChargeRupees}
               onChange={(e) => onChangeDeliveryCharge(e.target.value)}
               placeholder="Fee ₹"
+              aria-label="Delivery fee in rupees"
+              inputMode="decimal"
+              step="0.01"
               type="number"
               min={0}
               className="num rounded-xl border border-[#E9E4F5] bg-[#FAF8FF] px-2.5 py-1.5 text-xs text-[#1B172B] focus:border-violet-400 focus:bg-white"
@@ -481,7 +485,7 @@ export function PosTicketRegister({
 
         {canGiveDiscount && showAdjustments && (
           <div className="mb-3 space-y-3 rounded-xl border border-blue-100 bg-white p-3">
-            <div className="grid gap-2">
+            <div className="grid grid-cols-2 gap-2">
               <div>
                 <label htmlFor="pos-discount-type" className="mb-1 block text-xs font-semibold text-slate-600">Discount type</label>
                 <select
@@ -503,18 +507,22 @@ export function PosTicketRegister({
                   className="num w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
                 />
               </div>
-              <div>
+              <div className="col-span-2">
                 <label htmlFor="pos-service-value" className="mb-1 block text-xs font-semibold text-slate-600">Service charge (%)</label>
                 <input
-                  id="pos-service-value" type="text" inputMode="decimal" placeholder="0"
+                  id="pos-service-value" type="text" inputMode="numeric" placeholder="0"
                   value={serviceText}
-                  onChange={(e) => { const raw = e.target.value; if (!/^\d*(?:\.\d{0,2})?$/.test(raw)) return; const value = Math.min(Number(raw) || 0, 20); setServiceText(Number(raw) > 20 ? '20' : raw); onChangeServiceChargeRate(value); }}
+                  onChange={(e) => { const raw = e.target.value; if (!/^\d{0,2}$/.test(raw)) return; const value = Math.min(Number(raw) || 0, 20); setServiceText(Number(raw) > 20 ? '20' : raw); onChangeServiceChargeRate(value); }}
                   className="num w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
                 />
               </div>
             </div>
-            <p className="text-xs leading-relaxed text-slate-500">Discount is applied before GST. Service charge is calculated after discounts. Maximum service charge: 20%.</p>
+            <p className="text-xs leading-relaxed text-slate-500">Discount is applied before GST. Service charge is calculated after discounts. Enter a whole percentage up to 20%.</p>
             <div className="flex justify-between rounded-lg bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-800"><span>Discount applied</span><span>−{formatRupees(breakdown.totalDiscountPaise)}</span></div>
+            <div className="flex items-center justify-between text-xs font-semibold text-emerald-900">
+              <span>Service +{formatRupees(breakdown.serviceChargePaise)}</span>
+              <button type="button" className="p-2 underline" onClick={() => { onChangeDiscountInput(0); onChangeServiceChargeRate(0); setDiscountText(''); setServiceText(''); }}>Reset manual charges</button>
+            </div>
             {onToggleIgst && (
               <label className="flex items-center gap-2 text-[11px] font-medium text-[#524D66]">
                 <input
